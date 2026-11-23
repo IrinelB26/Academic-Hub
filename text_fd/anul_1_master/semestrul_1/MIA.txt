@@ -1,0 +1,46 @@
+disciplina  = {"MODELE ALE INTELIGENŢEI ARTIFICIALE"}
+an          = {"Anul 1 master"}
+semestru    = {"Semestrul 1"}
+
+preconditii = {"4.1 De curriculum Sisteme de control inteligent/Ingineria sistemelor cu IA, Teoria sistemelor 4.2 De competenţe -"}
+conditii    = {"5.1 De desfăşurare a cursului Sală cu minim 30 locuri dotată cu videoproiector 5.2 De desfăşurare a laboratorului Sălă cu minim 10 posturi de lucru dotate cu PC"}
+competente  = {"Competenţe profesionale C1.Cunoaşterea în profunzime a principalelor teorii şi concepte pentru descrierea cantitativa si calitativa a sistemelor cu inteligenta artificiala - (4 PC din 6); C3. Conceperea şi proiectarea de sisteme integrate (HW & SW) de decizie şi control pentru echipamente şi produse cu grad ridicat de inteligenţă – (2 PC din 6); Competenţe transversale transversale -"}
+obiective   = {"7.1 Obiectivul general al disciplinei Prezentarea celor mai noi concepte de modelare a sistemelor cu IA din perspectiva proceselor psihice de prelucrare a informatiei. Extinderea din punct de vedere aplicativ a conceptelor însuşite la disciplinele de specialitate din ciclul de licenţă. 7.2 Obiectivele specifice Cognitive: Cunoașterea mecanismelor specifice mod elelor IA cu referire la modul de funcționare a creierului uman. Procedurale: Aplicarea paradigmelor bioinspirate şi a tehnologilor în domeniul IA , la nivel simulativ premergator implementării în sisteme electronice. Atitudinale: Dezvoltarea abilităţilor ce cercetare interdisciplinară."}
+
+curs_1 = {"Limitele logicii formale și ale modelelor deterministe. Conceptele inteligenței artificiale: învățarea, raționamentul în condiții aproximative, comportamentul autonom. Sisteme cognitive și implementări tehnice"}
+curs_2 = {"Memoria și capacitatea de învățare a sistemelor cu inteligență artificială. Modele mnezice și posibilități de implementare hardware și software Tipuri de învățare. Paradigme “machine learning”"}
+curs_3 = {"Reprezentarea si organizarea cunoștintelor"}
+curs_4 = {"Logică multivalentă și aplicarea raționamentului aproximativ în modelarea proceselor de prelucrare primară a informației. Logica și mulțimi fuzzy"}
+curs_5 = {"Operații cu mulțimi fuzzy. Implicații fuzzy. Relații fuzzy"}
+curs_6 = {"Descrierea raționamentului aproximativ cu baze de reguli fuzzy. Sisteme de inferență fuzzy"}
+curs_7 = {"Tipuri de sisteme fuzzy. Defuzificarea și metode de calcul.. Etapele de proiectare a sist cu logic[ fuzzy"}
+curs_8 = {"Sisteme fuzzy de Tip-2"}
+curs_9 = {"Analiza proceselor de prelucrare primară a informației: senzația, percepția, reprezentarea. Modelarea proceselor de prelucrare primară"}
+curs_10 = {"Integrarea neuro-simbolică. Concepte neuronale. Fundamente ale raționamentului bazat pe reguli fuzzy abordat prin metode conexioniste. Modele neuro-fuzzy"}
+curs_11 = {"Rețele neuronale artificiale: tehnici de învățare. Modele ”deep learning”: Retele neuronale convolutionale"}
+curs_12 = {"Sisteme inteligente distribuite cu IA colectivă. Paradigma sistemelor multiagent"}
+curs_13 = {"Modele ale IA implementate hardware"}
+curs_14 = {"Conceptul de creier artificial"}
+
+laborator_1 = {"Modelarea proceselor de prelucrare a informaţiei în creierul fiinţelor din perspectiva sistemelor inteligente"}
+laborator_2 = {"Modelarea şi simularea sistemelor cu raţionament aproximativ bazate pe concepte fuzzy"}
+laborator_3 = {"Modelarea şi simularea proceselor senzorial-motorii pentru aplicații de control"}
+laborator_4 = {"Modelarea şi simularea proceselor perceptuale pentru aplicații de decizie și control"}
+laborator_5 = {"Modelarea comparativă cu sisteme fuzzy Mamdani și Sugeno"}
+laborator_6 = {"Extragerea cunostintelor din date. Sisteme neuro-fuzzy adaptive"}
+laborator_7 = {"Studiul aplicativ al modelelorr neuronale"}
+
+proiect_1 = {"Definirea temelor de proiect – aplicatii ale modelelor cu IA în sisteme tehnice și în procese economico – sociale"}
+proiect_2 = {"Prezentarea instrumentelor de modelare-simulare si a metodologiei de lucru"}
+proiect_3 = {"Elaborarea si implementarea modelelor simulative cu IA"}
+proiect_4 = {"Stabilirea scenariilor de testare și testarea/evaluarea modelelor simulative cu IA"}
+proiect_5 = {"Prezentarea/sustinerea proiectului"}
+
+bibliografie_1 = {"Silviu Ionita, Note/Suport de curs, actualizat 2021 - disponibil pentru studenți pe platforma de e-learning a UPIT: https://learn.upit.ro"}
+bibliografie_2 = {"Silviu Ionita, Sisteme fuzzy, Ed. Univ din Pitesti, 2004."}
+bibliografie_3 = {"Silviu Ionita, Bazele ingineriei cunoştinţelor cu aplicaţii în sisteme expert, Ed. MatrixRom, 2004."}
+bibliografie_4 = {"L.I. Perlovsky, Neural Networks and Intellect. Using Model-Based concepts, Oxford University Press, 2001"}
+bibliografie_5 = {"Ciprian-Daniel Neagu, Vasile Palade, Sisteme inteligente hibride.Sisteme combinative, Ed. MatrixRom, Bucureşti, 2001."}
+bibliografie_6 = {"Gabriela Şerban, Horia Pop, Tehnici de inteligenţă artificială.Abordări bazate pe agenţi, Ed. Mediamira, Cluj-Napoca, 2004."}
+bibliografie_7 = {"Colectia IEEE Transactions on Fuzzy Systems, Colectia IEEE Transactions on Artificial Neural Networks, Colectia la zi IEEE Transactions on Systems, Man, And Cybernetics: Systems."}
+bibliografie_8 = {"*** Mediul simulativ Matlab/Simulink - disponibil si online prin Matlab Campus License"}

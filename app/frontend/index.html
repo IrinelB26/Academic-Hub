@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ro" data-theme="dark" class="dark-mode">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arbore Tematici Academice - HOI4 Style</title>
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('academic_tree_theme');
+        if (t === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+          document.documentElement.classList.remove('dark-mode');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.classList.add('dark-mode');
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="dark-mode">
+
+  <!-- Topbar de Comandă Integrat cu Controale de Fereastră -->
+  <header id="topbar">
+    <!-- Căutare și Acțiuni de Control -->
+    <div class="nav-actions">
+      <button id="btn-toggle-sidebar" class="sidebar-toggle-btn" title="Explorator ani, semestre și materii" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+          <line x1="9" y1="3" x2="9" y2="21"></line>
+        </svg>
+      </button>
+
+      <div class="search-box">
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input id="search-input" class="search-input" type="text" placeholder="Caută" spellcheck="false">
+      </div>
+
+      <button id="btn-export-progress" class="cmd-btn" title="Descarcă starea și progresul într-un fișier text JSON">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        Exportă
+      </button>
+
+      <button id="btn-import-progress" class="cmd-btn" title="Încarcă un fișier text cu progres salvat">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        Importă
+      </button>
+      <input type="file" id="input-import-file" accept=".json,.txt" style="display: none;">
+
+      <button id="btn-open-settings" class="cmd-btn" title="Setări chei API și modele">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        Setări
+      </button>
+    </div>
+
+    <!-- Zonă de Tracțiune Fereastră (Drag & Double Click Maximize) -->
+    <div class="window-drag-region"></div>
+
+    <!-- Controale Fereastră Desktop (-, □, ✕) -->
+    <div class="window-controls">
+      <button id="win-btn-minimize" class="win-btn" title="Minimizează" type="button">
+        <svg width="10" height="10" viewBox="0 0 10 10"><rect y="4.5" width="10" height="1.2" fill="currentColor"/></svg>
+      </button>
+      <button id="win-btn-maximize" class="win-btn" title="Maximizează / Restaurează" type="button">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1" y="1" width="8" height="8" rx="0.5"/></svg>
+      </button>
+      <button id="win-btn-close" class="win-btn close" title="Închide" type="button">
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Sidebar Stânga: Discipline Extrase -->
+  <aside id="explorer-sidebar" class="explorer-sidebar">
+    <div class="explorer-sidebar-actions">
+      <button id="btn-open-pdf-folder" class="cmd-btn" title="Deschide în Windows Explorer folderul pentru fișele de disciplină PDF">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+        Fișe PDF
+      </button>
+      <button id="btn-extract-pdf" class="cmd-btn" title="Extrage din fișele PDF">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        Extrage Text
+      </button>
+    </div>
+    <div class="explorer-sidebar-header">
+      <span class="explorer-sidebar-title">Discipline Extrase:</span>
+    </div>
+    <div id="explorer-tree" class="explorer-tree">
+      <!-- Arbore populat dinamic din textul extras din PDF-uri -->
+    </div>
+  </aside>
+
+  <!-- Harta Interactivă (Zoom, Pan, Drag & Drop) -->
+  <main id="map-viewport">
+    <div id="map-world">
+      <!-- Strat SVG pentru muchiile ortogonale HOI4 și definiții grafice -->
+      <svg id="edges-svg">
+        <defs>
+          <linearGradient id="gemini-sparkle-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#4E82EE"/>
+            <stop offset="0.5" stop-color="#9B72CB"/>
+            <stop offset="1" stop-color="#D96570"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <!-- Strat HTML pentru nodurile din arbore -->
+      <div id="nodes-container"></div>
+    </div>
+  </main>
+
+  <!-- Controale Zoom -->
+  <div id="zoom-controls">
+    <button id="btn-zoom-in" class="zoom-btn" title="Mărește">+</button>
+    <button id="btn-zoom-out" class="zoom-btn" title="Micșorează">-</button>
+    <button id="btn-zoom-reset" class="zoom-btn" title="Resetare 100%">1:1</button>
+    <button id="btn-zoom-fit" class="zoom-btn" title="Încadrează în ecran">⛶</button>
+  </div>
+
+  <!-- Toggle Glisant între Discipline și Tematici (Dreapta Jos) -->
+  <div id="tree-toggle-container" class="tree-toggle-container" data-active="disciplines">
+    <div class="toggle-slider-pill"></div>
+    <button id="toggle-disciplines" class="tree-toggle-btn active" data-kind="disciplines" type="button">Discipline</button>
+    <button id="toggle-topics" class="tree-toggle-btn" data-kind="topics" type="button">Tematici</button>
+  </div>
+
+  <!-- Fereastră Centrată Detalii Disciplină / Tematică -->
+  <aside id="inspector-panel">
+    <div class="inspector-top">
+      <div class="inspector-header-row">
+        <div class="panel-title" id="inspector-title">Detalii</div>
+        <button class="panel-close-btn" id="inspector-close" title="Închide">✕</button>
+      </div>
+      <div class="inspector-tags" id="inspector-tags"></div>
+    </div>
+    <div class="inspector-description" id="inspector-body"></div>
+  </aside>
+
+  <!-- Bara Flotantă de Stare a Agenților -->
+  <div id="agent-bar">
+    <div id="agent-status-pill" class="status-pill idle">
+      <div class="status-dot"></div>
+      <span id="agent-status-text">Inactiv</span>
+    </div>
+
+    <div class="agent-bar-stats">
+      <span>Discipline: <strong id="stat-disc">0 / 0</strong></span>
+      <span>Tematici: <strong id="stat-topics">0</strong></span>
+    </div>
+
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <button id="bar-btn-start" class="cmd-btn primary">Start</button>
+      
+      <!-- 3 Butoane Reload Reconsiderare Agenți AI (Extractor, Secvențiator, Critic) -->
+      <div class="agent-reconsider-group">
+        <button id="btn-reconsider-extractor" class="agent-reload-btn btn-reload-extractor" type="button" title="Extractor">
+          <svg class="reload-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+        </button>
+        <button id="btn-reconsider-sequencer" class="agent-reload-btn btn-reload-sequencer" type="button" title="Secvențiator">
+          <svg class="reload-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+        </button>
+        <button id="btn-reconsider-critic" class="agent-reload-btn btn-reload-critic" type="button" title="Critic">
+          <svg class="reload-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+        </button>
+      </div>
+
+      <button id="bar-btn-resume" class="cmd-btn" style="display:none;">Continuă</button>
+      <button id="bar-btn-stop" class="cmd-btn" style="display:none;">Stop</button>
+      <button id="bar-btn-expand" class="cmd-btn" title="Deschide panoul de comandă">▲ Detalii</button>
+    </div>
+  </div>
+
+  <!-- Sertar Extensibil Agenți AI & Mesagerie -->
+  <section id="agent-drawer">
+    <div class="drawer-header">
+      <div class="drawer-header-left">
+        <span class="panel-title">Centru de Comandă</span>
+        <span id="drawer-timer" class="drawer-timer-pill">Timp rămas: Nelimitat</span>
+      </div>
+      <button id="drawer-close-btn" class="drawer-close-pill" type="button">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        Închide
+      </button>
+    </div>
+
+    <div class="drawer-content">
+      <!-- Stânga: Progres Agenți & Setare Buget de Timp -->
+      <div class="agents-grid">
+        <div class="form-group" style="margin-bottom: 4px;">
+          <label class="form-label">Buget de timp (minute, 0 = nelimitat)</label>
+          <div class="budget-controls-row">
+            <input id="input-budget-min" class="form-input budget-input" type="number" min="0" max="300" value="0">
+            <button id="btn-apply-budget" class="cmd-btn">Setează</button>
+            <button id="btn-reset-agents" class="cmd-btn danger-btn" title="Resetează complet graful">Resetare</button>
+          </div>
+        </div>
+
+        <!-- Card Agent 1: Extractor -->
+        <div class="agent-card">
+          <div class="agent-card-header">
+            <div class="agent-card-title">1. Extractor Tematici</div>
+          </div>
+          <div class="agent-card-status" id="card-extractor-status">0 / 0 materii (0%)</div>
+          <div class="progress-track"><div id="progress-extractor" class="progress-fill"></div></div>
+        </div>
+
+        <!-- Card Agent 2: Secvențiator -->
+        <div class="agent-card">
+          <div class="agent-card-header">
+            <div class="agent-card-title">2. Secvențiator Precondiții</div>
+          </div>
+          <div class="agent-card-status" id="card-sequencer-status">0 / 0 tematici</div>
+          <div class="progress-track"><div id="progress-sequencer" class="progress-fill"></div></div>
+        </div>
+
+        <!-- Card Agent 3: Critic & Research -->
+        <div class="agent-card">
+          <div class="agent-card-header">
+            <div class="agent-card-title">3. Critic Bibliografic</div>
+          </div>
+          <div class="agent-card-status" id="card-critic-status">0 muchii verificate</div>
+          <div class="progress-track"><div id="progress-critic" class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Dreapta: Flux de Comunicare între Agenți & Intrare Feedback Utilizator -->
+      <div class="chat-column">
+        <div class="chat-feed" id="agent-chat-feed">
+          <div class="chat-bubble">
+            <div class="chat-meta">SISTEM · Inițializare</div>
+            <div class="chat-text">Sistemul multi-agent este pregătit. Agenții vor colabora în paralel pe baza tablei comune.</div>
+          </div>
+        </div>
+        <form id="agent-chat-form" class="chat-prompt-box" autocomplete="off">
+          <textarea
+            id="agent-chat-input"
+            class="chat-prompt-textarea"
+            placeholder="Corectează Agenții"
+            rows="1"
+          ></textarea>
+          <div class="chat-prompt-toolbar">
+            <button id="agent-chat-send" class="cmd-btn primary chat-send-btn" type="submit">Trimite</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Setări -->
+  <div id="settings-modal" class="modal-overlay">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div class="panel-title">Setări</div>
+        <button id="settings-close-btn" class="panel-close-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Toggle Temă: Light Mode / Dark Mode (rotunjit ca Discipline / Tematici) -->
+        <div class="theme-setting-row">
+          <span class="form-label" style="margin: 0;">Temă</span>
+          <div id="theme-toggle-group" class="theme-toggle-group" data-theme="light">
+            <div class="theme-slider-pill"></div>
+            <button type="button" class="theme-toggle-btn active" data-theme-val="light">Light Mode</button>
+            <button type="button" class="theme-toggle-btn" data-theme-val="dark">Dark Mode</button>
+          </div>
+        </div>
+
+        <div class="settings-tabs">
+          <button type="button" class="settings-tab-btn active" data-tab="extractor">Extractor</button>
+          <button type="button" class="settings-tab-btn" data-tab="sequencer">Secvențiator</button>
+          <button type="button" class="settings-tab-btn" data-tab="critic">Critic</button>
+        </div>
+
+        <!-- Tab Extractor -->
+        <div id="tab-extractor" class="settings-tab-pane active">
+          <div class="form-group">
+            <label class="form-label" for="key-extractor">Cheie API</label>
+            <div style="display: flex; gap: 8px;">
+              <input id="key-extractor" class="form-input" type="password" placeholder="AIzaSy..." style="flex:1;">
+              <button id="test-key-extractor" class="cmd-btn" type="button">Testează</button>
+            </div>
+            <span id="test-result-extractor" style="font-size: 11px;"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="model-extractor">Model</label>
+            <div class="model-level-group">
+              <div class="model-combobox" data-agent="extractor">
+                <input id="model-extractor" class="form-input model-attached-input" type="text" value="gemini-4-argon" autocomplete="off" spellcheck="false">
+                <button type="button" class="combo-chevron-btn" tabindex="-1" aria-label="Sugestii model">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="custom-dropdown-menu model-dropdown-menu">
+                  <div class="custom-dropdown-item" data-value="gemini-4-argon">gemini-4-argon</div>
+                  <div class="custom-dropdown-item" data-value="gemini-3.8-flash">gemini-3.8-flash</div>
+                  <div class="custom-dropdown-item" data-value="gemini-3.1-pro">gemini-3.1-pro</div>
+                  <div class="custom-dropdown-item" data-value="gemini-3.0-flash">gemini-3.0-flash</div>
+                  <div class="custom-dropdown-item" data-value="gemini-2.5-pro">gemini-2.5-pro</div>
+                  <div class="custom-dropdown-item" data-value="gemini-2.5-flash">gemini-2.5-flash</div>
+                </div>
+              </div>
+              <div class="level-dropdown" data-agent="extractor">
+                <input type="hidden" id="level-extractor" value="medium">
+                <button type="button" class="form-input level-attached-select" aria-label="Nivel de utilizare Extractor">
+                  <span class="level-selected-label" id="level-label-extractor">medium</span>
+                  <svg class="level-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="custom-dropdown-menu level-dropdown-menu">
+                  <div class="custom-dropdown-item" data-value="low">low</div>
+                  <div class="custom-dropdown-item active" data-value="medium">medium</div>
+                  <div class="custom-dropdown-item" data-value="high">high</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Secvențiator -->
+        <div id="tab-sequencer" class="settings-tab-pane">
+          <div class="form-group">
+            <label class="form-label" for="key-sequencer">Cheie API</label>
+            <div style="display: flex; gap: 8px;">
+              <input id="key-sequencer" class="form-input" type="password" placeholder="AIzaSy..." style="flex:1;">
+              <button id="test-key-sequencer" class="cmd-btn" type="button">Testează</button>
+            </div>
+            <span id="test-result-sequencer" style="font-size: 11px;"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="model-sequencer">Model</label>
+            <div class="model-level-group">
+              <div class="model-combobox" data-agent="sequencer">
+                <input id="model-sequencer" class="form-input model-attached-input" type="text" value="gemini-4-argon" autocomplete="off" spellcheck="false">
+                <button type="button" class="combo-chevron-btn" tabindex="-1" aria-label="Sugestii model">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="custom-dropdown-menu model-dropdown-menu">
+                  <div class="custom-dropdown-item" data-value="gemini-4-argon">gemini-4-argon</div>
+                  <div class="custom-dropdown-item" data-value="gemini-3.8-flash">gemini-3.8-flash</div>
+                  <div class="custom-dropdown-item" data-value="gemini-3.1-pro">gemini-3.1-pro</div>
+                  <div class="custom-dropdown-item" data-value="gemini-3.0-flash">gemini-3.0-flash</div>
+                  <div class="custom-dropdown-item" data-value="gemini-2.5-pro">gemini-2.5-pro</div>
+                  <div class="custom-dropdown-item" data-value="gemini-2.5-flash">gemini-2.5-flash</div>
+                </div>
+              </div>
+              <div class="level-dropdown" data-agent="sequencer">
+                <input type="hidden" id="level-sequencer" value="medium">
+                <button type="button" class="form-input level-attached-select" aria-label="Nivel de utilizare Secvențiator">
+                  <span class="level-selected-label" id="level-label-sequencer">medium</span>
+                  <svg class="level-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="custom-dropdown-menu level-dropdown-menu">
+                  <div class="custom-dropdown-item" data-value="low">low</div>
+                  <div class="custom-dropdown-item active" data-value="medium">medium</div>
+                  <div class="custom-dropdown-item" data-value="high">high</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Critic -->
+        <div id="tab-critic" class="settings-tab-pane">
+          <div class="form-group">
+            <label class="form-label" for="key-critic">Cheie API</label>
+            <div style="display: flex; gap: 8px;">
+              <input id="key-critic" class="form-input" type="password" placeholder="AIzaSy..." style="flex:1;">
+              <button id="test-key-critic" class="cmd-btn" type="button">Testează</button>
+            </div>
+            <span id="test-result-critic" style="font-size: 11px;"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="model-critic">Model</label>
+            <div class="model-level-group">
+              <div class="model-combobox" data-agent="critic">
+                <input id="model-critic" class="form-input model-attached-input" type="text" value="gemini-4-argon" autocomplete="off" spellcheck="false">
+                <button type="button" class="combo-chevron-btn" tabindex="-1" aria-label="Sugestii model">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="custom-dropdown-menu model-dropdown-menu">
+                  <div class="custom-dropdown-item" data-value="gemini-4-argon">gemini-4-argon</div>
+                  <div class="custom-dropdown-item" data-value="gemini-3.8-flash">gemini-3.8-flash</div>
+                  <div class="custom-dropdown-item" data-value="gemini-3.1-pro">gemini-3.1-pro</div>
+                  <div class="custom-dropdown-item" data-value="gemini-3.0-flash">gemini-3.0-flash</div>
+                  <div class="custom-dropdown-item" data-value="gemini-2.5-pro">gemini-2.5-pro</div>
+                  <div class="custom-dropdown-item" data-value="gemini-2.5-flash">gemini-2.5-flash</div>
+                </div>
+              </div>
+              <div class="level-dropdown" data-agent="critic">
+                <input type="hidden" id="level-critic" value="medium">
+                <button type="button" class="form-input level-attached-select" aria-label="Nivel de utilizare Critic">
+                  <span class="level-selected-label" id="level-label-critic">medium</span>
+                  <svg class="level-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="custom-dropdown-menu level-dropdown-menu">
+                  <div class="custom-dropdown-item" data-value="low">low</div>
+                  <div class="custom-dropdown-item active" data-value="medium">medium</div>
+                  <div class="custom-dropdown-item" data-value="high">high</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="settings-cancel-btn" class="cmd-btn">Anulează</button>
+        <button id="settings-save-btn" class="cmd-btn primary">Salvează</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zone de Redimensionare pentru Fereastră Frameless Desktop -->
+  <div id="window-resize-borders">
+    <div class="win-resize-edge edge-top" data-dir="top"></div>
+    <div class="win-resize-edge edge-bottom" data-dir="bottom"></div>
+    <div class="win-resize-edge edge-left" data-dir="left"></div>
+    <div class="win-resize-edge edge-right" data-dir="right"></div>
+    <div class="win-resize-corner corner-top-left" data-dir="top-left"></div>
+    <div class="win-resize-corner corner-top-right" data-dir="top-right"></div>
+    <div class="win-resize-corner corner-bottom-left" data-dir="bottom-left"></div>
+    <div class="win-resize-corner corner-bottom-right" data-dir="bottom-right"></div>
+  </div>
+
+  <!-- Scripturi Frontend -->
+  <script src="js/api.js"></script>
+  <script src="js/ws.js"></script>
+  <script src="js/harta.js"></script>
+  <script src="js/panou_agenti.js"></script>
+  <script src="js/setari.js"></script>
+  <script src="js/aplicatie.js"></script>
+</body>
+</html>

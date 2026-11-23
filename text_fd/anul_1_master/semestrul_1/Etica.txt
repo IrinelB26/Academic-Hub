@@ -1,0 +1,24 @@
+disciplina  = {"Etică și integritate academică"}
+an          = {"Anul 1 master"}
+semestru    = {"Semestrul 1"}
+
+preconditii = {"4.1 De curriculum Parcurgerea cursurilor de: Comuncare, Limba engleza 4.2 De competenţe Operarea calculatoarelor"}
+conditii    = {"5.1 De desfăşurare a cursului Online 5.2 De desfăşurare a seminarului/laboratorului -"}
+competente  = {"Competenţe profesionale C6 Rezolvarea problemelor de cercetare interdisciplinara, dezvoltarea spiritului inovativ si a gândirii holistice - 1 pc Competenţe transversale transversale CT1. Capacitatea de elaborare de conţinuturi tehnico-ştiinţifice şi comunicarea eficientă a rezultatelor - 1 pc CT2. Cunosterea şi aplicarea principiilor de management al resurselor umane, financiare şi materiale in proiectele de cercetare-dezvoltare - 1 pc CT3. Capacitatea de exploatare a stadiului cunoaşterii în aria de specializare şi valorificare a propriului nivel de pregătire pentru dezvoltarea în carieră - 2 pc"}
+obiective   = {"7.1 Obiectivul general al disciplinei Însuşirea într-un mod ad ecvat a conceptelor specifice eticii şi integritaţii academice pentru aplicarea lor în dezvoltarea unei cariere profesionale responsabile, conduita morală fiind un important reper al profesionalismului. 7.2 Obiectivele specifice - Dezvoltarea capacităţilor de cunoaştere, apreciere şi valorizare a principalelor puncte de vedere privind etica academică; - Dezvoltarea abilităților de identificare și soluționare a problemelor cu implicații de natură etică (dileme etice); - Dobândirea cunoștințelor și a abilităţ ilor necesare pentru intelegerea, respectarea, elaborarea, implementarea codurilor de etică si integritate profesională"}
+
+curs_1 = {"Prezentarea tematicii, obiectivelor, metodelor; Introducere. Ce este etica? Ce este integritatea? Abordări interdisciplinare şi integrative"}
+curs_2 = {"Psihologia moralei. Introducere în problematica integrităţii - caracteristicile conceptului de integritate ; Integritatea personală - principii, valori, standarde; Reputaţia (individuală şi publică)"}
+curs_3 = {"Devianţa tolerată. De ce îi tolerăm pe devianţi? Copiatul la examene Epuizarea eului şi lipsa de onestitate; Contrafacerea şi deciziile etice; Flexibilitatea morală - creativitate vs. inteligenţă; Altruism şi necinste Capcanele necinstei: reguli interpretabile, zone gri şi autoevaluarea performanţei"}
+curs_4 = {"Plagiatul Probleme etice ale cercetării şi publicării"}
+curs_5 = {"Corupţia – concept, prevenire, combatere; Costul ascuns al favorurilor - conflictul de interese; Transparenţa – un panaceu? Cariere etice; avertizorii de integritate vs. consilierii de etică"}
+curs_6 = {"Etica în afaceri; responsabilitatea socială a firmei Comportamentele contraproductive în organizaţii: întârzierile, tragerile de timp, absenteismul, risipa, lipsa respectului faţă de colegi, bârfa, furt, frauda, favoritism, nepotism, bullying, mobbing, sabotaj, agresivitate, hărţuire Viitor și perspective: instituţionalizarea eticii"}
+
+bibliografie_1 = {"F. M. Enescu, Note de curs, 2022"}
+bibliografie_2 = {"Cathcart, Th., (2014). Dilema. Cum alegem când nu avem de ales. Bucureşti: Editura Philobia"}
+bibliografie_3 = {"Francione, G., Charton, A., (2015). Să mâncăm etic. O analiză a moralităţii consumului de animale, Bucureşti: Editura Adenium"}
+bibliografie_4 = {"Ioan, B., Astărăstoaie, V. (2013). (ed.). Dileme etice la finalul vieţii, Iaşi: Editura Polirom."}
+bibliografie_5 = {"Olaru, B. Holman, A., (coord.). (2015). Contribuţii la psihologia morală: evaluări ale rezultatelor şi noi cercetări empirice. Bucureşti: Editura Prouniversitaria"}
+bibliografie_6 = {"Ariely, D. (2012). Adevărul (cinstit) despre necinste. Cum îi minţim pe toţi dar mai ales pe noi înşine. Bucureşti: Editura Publica"}
+bibliografie_7 = {"Monografie. Etică şi comunicare : componente teoretice şi implicaţii pragmatice. Pro Universitaria, 2015"}
+bibliografie_8 = {"Bădescu, Valentin-Stelian. Etica în afaceri. Pro Universitaria, ISBN: 978-606-647-955-4, 2015"}

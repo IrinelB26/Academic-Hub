@@ -1,0 +1,37 @@
+disciplina  = {"Proiectarea aplicațiilor DSP pentru biosemnale"}
+an          = {"Anul 1 master"}
+semestru    = {"Semestrul 2"}
+
+preconditii = {"4.1 De curriculum Parcurgerea disciplinei: Complemente de matematici 4.2 De competenţe Competențe acumulate la disciplinele: Mecanisme avansate in procesoare, Modele ale inteligentei artificiale"}
+conditii    = {"5.1 De desfăşurare a cursului Sală dotată cu tablă si videoproiector 5.2 De desfăşurare a seminarului/laboratorului -"}
+competente  = {"Competenţe profesionale C1. Cunoaşterea în profunzime a teorii lor şi con ceptelor pentru descrierea cantitativă si calitativă a isteme lor cu inteligenţă artificială 2pct. C2. Utilizarea tehnicilor de modelare simulativă şi proiectare asistată a circuitelor si sistemelor electronice de prelucrare inteligentă a informaţiei, prin fuzionarea tehnologiei sistemelor programabile, reconfigurabile şi analogice 1pct. C3. Conceperea şi proiectarea de sisteme integrate (HW &amp; SW) de decizie şi control pentru echipamente şi produse cu grad ridicat de inteligenţă 1 pct. C5. Utilizarea metodelor de analiză a cerinţelor economice şi de elaborare a specificaţiilor tehnice pentru proiecte de cercetare-dezvoltare în domeniul sistemelor inteligente 1pct. Competenţe transversale transversale -"}
+obiective   = {"7.1 Obiectivul general al disciplinei Dezvoltarea de noi competențe în domeniul procesării digitale a semnalelor și a structurilor hardware de procesare digitală a semnalelor. Fundamentarea de noţiuni teoretice avansate şi abordarea de metode complexe privind prelucrarea digitala a biosemnalelor. Însuşirea anumitor metode teoretice avansate privind specificarea şi analiza sistemelor hardware integrate. Organizarea unui cadru pentru dezbaterea aspectelor moderne în prelucrarea numerică a semnalelor. 7.2 Obiectivele specifice Obiective cognitive : Cunoașterea conceptelor și noțiunilor de procesare digitală a semnalelor; cunoașterea structurii hardware/software sistemelor de procesare digială a biosemnalelor. Obiective procedurale : Aplicarea principiilor și metodelor de programare a procesării digitale de semnale în aplicații inginerești; Abordarea, aplicarea si aplicarea noțiunilor acumulate în procesarea digitală a semnalelor pe procesoare digitale de semnale pentru biosemnale. Obiective atitudinale : să surprindă diferențele între diversele tipuri de metode de procesare digitala a semnalelor; să rezolve problematici legate de procesarea digitală a semnalelor cu microprocesoare și microcontrolere specifice; să caracterizeze problemele specifice legate de tehnicile de proiectare software studiate."}
+
+curs_1 = {"Introducere DSP in domeniul biomedical- - Prezentare obiective curs - Terminologie si notiuni folosite pe parcursul cursului - Evolutia domeniului biomedical"}
+curs_2 = {"Semnale in domeniul digital - Caracteristici si clasificari ale biosemnalelor - Prelucrarea/ sinteza semnalelor digitale - Modele de biosemnale"}
+curs_3 = {"Esantionarea si cuantizarea biosemnalelor - Esantionarea biosemnalelor - Reconstructia biosemnalelor - Conversia A/D, D/A si quantizarea - Semnale digitale"}
+curs_4 = {"Analiza biosemnalelor in domeniul transformatelor - Transformata Fourier - Transformata Z - Transformata Hilbert - Aplicatii ale transformatelor"}
+curs_5 = {"Transformata Wavelet - Baza teoretica - Exemple - Transformata wavelet rapida - Filtrarea cu transformata Wavelet"}
+curs_6 = {"Filtrarea biosemnalelor - Tipuri de filtre - Filtre LTI - Proiectarea filtrelor FIR - Proiectarea filtrelor IIR"}
+curs_7 = {"Prelucrarea statistica a semnalelor - Semnale Stationare - Proprietati ale semnalelor - Corelarea si covarianta"}
+curs_8 = {"Filtre wiener - Filtrarea optimala - Filtrul Wiener - Exemple"}
+curs_9 = {"Filtrarea adaptiva - Structura generala a unui FA - Aplicatii ale FA - Metoda Stepest Descent"}
+curs_10 = {"Prelucrarea biosemnalelor utilizand autoencodere - Conceptul de autoencoder - Tipuri de autoencodere - Aplicatii pe biosemnale"}
+curs_11 = {"Extragere de caracteristici ale biosemnalelor - Caracterizarea unui semnal - Criterii de identificare - Caracteristici in domeniul timp - Caracteristici in domeniul frecventa - Caracteristiti statistice"}
+curs_12 = {"Algoritmi de clasificare a biosemnalelor - Introducere algoritmi cu autoinvatare - Tipuri de algoritmi de clasificare - Determinarea performanței - Aplicatii pe semnalul ECG"}
+curs_13 = {"Algoritmi de tip deep-learning pentru clasificarea semnalelor - Prepararea semnalelor (crearea setului de date) - Tipuri de algoritmi cu autoinvatare pentru clasificarea semnalelor - Antrenarea algoritmilor cu autoinvatare - Criterii de performanta - Practici de obtinere a performantelor optime"}
+curs_14 = {"Prelucrarea multirata a semnalelor - Decimare - Inerpolare - Schimbarea ratei de eșantionare - Filtrarea"}
+
+proiect_1 = {"Proiectele vor fi realizate in Python. Pentru fiecare proiect se va forma cate un grup de maxim 4 studenti"}
+proiect_2 = {"Sunt propuse aplicatii de prelucare a biosemnalelor de tip EEG, ECG, EMG si EOG folosind algoritmi DSP"}
+proiect_3 = {"Biosemnalele sunt preluat e din baze de date dedicate ( http://www.physionet.org/physiobank/database ). Aceste"}
+proiect_4 = {"semnale sunt in fisiere care pot fi citite si prin intermediul programului python. Pentru comparatii se gasesc semnalele"}
+proiect_5 = {"sub forma neprelucrata sau prelucrata. Pentru extragerea informatiei din biosemnale se vor utiliza operatii de"}
+proiect_6 = {"convolutie, corelatie, filtrare (FIR, IIR, filtre adaptive, filtre Winner, filtre optimale, filtre polifaza) sau analiza in frecventa"}
+
+bibliografie_1 = {"Gabriel V. Iana, Procesarea Digitala a Semnalelor – Teorie si Aplicatii, ISBN 978-606-560-423-9, 138 pagini Editura Universitatii din Pitesti, 2015"}
+bibliografie_2 = {"Al. Serbanescu, G. Serban, G. Iana, O. Teofil, „Procesarea Digitala a Semanelor – Aplicatii si implementari hardware in structuri reconfigurabile si cu procesoare digitale de semnale”, Ed. Universitatii din Pitesti, 2009"}
+bibliografie_3 = {"SERBANESCU, A., IANA, G., IVAN, C., MUNTEANU, D., POPESCU, F., Procesarea Digitala a Semnalelor. Aplicatii, Ed. Universitatii Pitesti, 2004"}
+bibliografie_4 = {"Ciochină, Silviu, Prelucrarea numerica a semnalelor, Universitatea 'Politehnica' din Bucureşti, 1996"}
+bibliografie_5 = {"Lapsley, Phil; Shoham, Amit; Bier, Jeff, DSP Processor Fundamentals : Architectures and Features ISBN: 0-7803- 3405-1, Editura: Wiley - Interscience , Singapore, (1 ex. biblioteca) 6.Kuo, Sen M.; Gan, Woon-Seng , Digital Signal Processors : Architectures, Implementations and Applications , ISBN: 0-13-127766-9, Editura: Pearson Education, New Jersey, 2005, (1 ex. biblioteca)"}
+bibliografie_6 = {"Márton, László F.; Győrgy, Katalin, Semnale şi sisteme, Matrix Rom, ISBN: 978-973-755-617-2, 2010"}

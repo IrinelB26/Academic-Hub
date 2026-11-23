@@ -1,0 +1,38 @@
+disciplina  = {"Senzori Iinteligenti - Fundamente"}
+an          = {"Anul 1 master"}
+semestru    = {"Semestrul 2"}
+
+preconditii = {"4.1 De curriculum Parcurgerea disciplinelor: Dispozitive electronice, Sisteme de măsurare în electronică 4.2 De competenţe Competenţe acumulate la disciplinele : Microsisteme cu microprocesoar e şi microcontrolere, Bazele sistemelor de achiziţie a da telor, Teoria sistemelor, Sisteme de control automat"}
+conditii    = {"5.1 De desfăşurare a cursului Sală cu minim 50 de locuri dotată cu videoproiector şi ecran 5.2 De desfăşurare a seminarului/laboratorului Sălă cu minim 15 posturi de lucru dotata corespunzator"}
+competente  = {"Competenţe profesionale C1. Cunoaşterea în profunzime a teorii lor şi conceptelor pentru descrierea cantitativă si calitativă a sistemelor cu inteligenţă artificială (5 PC) C1.1 Descrierea conceptuală a proceselor specifice folosind terminologie adecvată ingineriei sistemelor cu inteligenţă artificială. C1.2 Utilizarea corelativă şi integrativă a cunoştinţelor de specialitate pentru interpretarea problematicii ingineriei sistemelor cu inteligenţă artificială C1.3 Utilizarea integrativă a conceptelor şi a metodelor pentru rezolvarea de noi probleme în ingineria sistemelor cu inteligenţă artificială C1.5 Fundamentarea teoretica a caracteristicilor sistemelor proiectate Competenţe transversale"}
+obiective   = {"7.1 Obiectivul general al disciplinei Prezentarea celor mai noi concepte în domeniul senzorilor inteligenţi, care se întâlnesc în multe aplicaţii, în special în domeniul electronic. Extinderea din punct de vedere aplicativ a conceptelor însuşite la disciplinele de specialitate din ciclul de licenţă. 7.2 Obiectivele specifice Obiective cognitive - să recunoască și să definească corect termenii specifici domeniului tehnic; - să comunice oral sau în scris , in contexte profesionale proprii aspecte prinvind structura sistemelor mecatronice, prin mesaje cu grad mediu de dificultate; - să ințeleagă și să interpreteze corespunză tor mesajul global al unui text de specialitate în domeniul mecatronicii. Obiective procedurale - sa utilizeze noile tehnici de învățare a aspectelor generale privind mecatronica în activități practice de comunicare cu nativi sau non-nativi; - să-şi dezvolte strategii de învăţare individuale în vederea ameliorării propriei competenţe de lucru domeniul traductoarelor în funcț ie de nevoile specifice, prin munca în echipă sau în autonomie; - să identifice şi să utilizeze sistemele mecatronice esenţiale profesiei pentru care se pregătesc prin programul de studii urmat. Obiective atitudinale - să surprindă aspectul diferenţelor conținute de mecatronică şi al impactului acestora în interacţiunile profesionale; - să reactioneze în dezbateri pe bază de feedback; - să promoveze atitudinea pozitivă față de partenerii de dialog; - să dezvolte spiritul de inițiativă în elaborarea unor sarcini."}
+
+curs_1 = {"Senzori inteligenti, introducere, criterii de clasificare, caracteristici, aspecte generale legate de interfatarea acestora cu sistemele de calcul"}
+curs_2 = {"Metode si circuite de interfatare a senzorilor inteligenti in sistemele de calcul ; conditionarea semnalelor; circuite de tip punte de masura; circuite pentru esantionarea semnalelor ; circuite cu amplificatoare operationale"}
+curs_3 = {"Metode si circuite de interfatare a senzorilor inteligenti in sistemele de calcul ; convertoare A/D si D/A ; surse de erori; solutii pent ru sisteme de achizitie a datelor; interfatarea cu microprocesoare si microcontrolere"}
+curs_4 = {"Interfete de comunicatie seriala cu senzorii inteligenţi (I2C, SPI, UART)"}
+curs_5 = {"Senzori microelectromecanici (MEMS)"}
+curs_6 = {"Tehnici de procesarea semnalelor in senzorii inteligenti"}
+curs_7 = {"Senzori inteligenti pentru masurarea temperaturilor"}
+curs_8 = {"Senzori inteligenti capacitivi"}
+curs_9 = {"Senzori inteligenti Hall"}
+curs_10 = {"Senzori inteligenti optici: CMOS image sensor"}
+curs_11 = {"Senzori inteligenti MEMS : accelerometrul, giroscopul, magnetometrul"}
+
+laborator_1 = {"Operarea cu senzori pentru măsurarea temperaturii utilizând Arduino"}
+laborator_2 = {"Operarea cu senzori pentru măsurarea umidității si a nivelului unui lichid utilizând Arduino"}
+laborator_3 = {"Operarea cu senzori optici utilizând Arduino"}
+laborator_4 = {"Operarea cu senzor i Hall; măsurarea turației utilizând Arduino"}
+laborator_5 = {"Operarea cu senzori capacitivi utilizând Arduino"}
+laborator_6 = {"Operarea cu senzorul de tip magnetometru utilizând Arduino"}
+laborator_7 = {"Operarea cu senzorii de tip accelerometru si giroscop utilizând Arduino"}
+
+bibliografie_1 = {"Gerard C.M. Meijer, Smart Sensor Systems John Wiley & Sons, 2008"}
+bibliografie_2 = {"Gerard Meijer, Michiel Pertijs, Kofi Makinwa, Smart Sensor Systems Emerging Technologies and Applications, Wiley, 2014"}
+bibliografie_3 = {"Elena Gaura, Robert Newman, Smart MEMS and sensor systems, Imperial College Press, 2006"}
+bibliografie_4 = {"Krzysztof Iniewski, Smart sensors for industrial applications, CRC Press Taylor & Francis, 2013"}
+bibliografie_5 = {"Hiro Yamasaki (Eds.), Intelligent Sensors, Elsevier Science, 1996"}
+bibliografie_6 = {"H. R. Taylor, Data Acquisition for Sensor Systems, Springer 1997"}
+bibliografie_7 = {"Walt Kester, Practical Design Techniques for Sensors Signal Conditioning, Analog Device, Prentice Hall, 1999"}
+bibliografie_8 = {"Walt Kester, Data Conversion Handbook, Analog Device, Newnes, Elsevier, 2005"}
+bibliografie_9 = {"Subhas Chandra Mukhopadhyay, Intelligent Sensing, Instrumentation and Measurements, Springer, 2013"}
