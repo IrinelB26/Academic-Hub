@@ -4,6 +4,15 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  window._isDKeyDown = false;
+  window.addEventListener('keydown', (e) => {
+    if (e.key && e.key.toLowerCase() === 'd') window._isDKeyDown = true;
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key && e.key.toLowerCase() === 'd') window._isDKeyDown = false;
+  });
+  window.addEventListener('blur', () => { window._isDKeyDown = false; });
+
   // 0. Prevenim orice deplasare accidentală pe verticală a ferestrei mari a aplicației
   window.addEventListener('scroll', () => {
     if (window.scrollX !== 0 || window.scrollY !== 0) {
@@ -26,26 +35,25 @@ document.addEventListener('DOMContentLoaded', () => {
   AgentsPanel.init();
   SettingsModal.init();
 
-  // 4. Toggle între Discipline și Tematici (Slider în dreapta jos)
+  // 4. Toggle între Discipline, Cursuri și Tematici (Slider în dreapta jos)
   const btnDisc = document.getElementById('toggle-disciplines');
+  const btnCourses = document.getElementById('toggle-courses');
   const btnTopics = document.getElementById('toggle-topics');
   const toggleContainer = document.getElementById('tree-toggle-container');
 
   const switchKind = (kind) => {
-    if (kind === 'topics') {
-      btnTopics.classList.add('active');
-      btnDisc.classList.remove('active');
-      if (toggleContainer) toggleContainer.setAttribute('data-active', 'topics');
-    } else {
-      btnDisc.classList.add('active');
-      btnTopics.classList.remove('active');
-      if (toggleContainer) toggleContainer.setAttribute('data-active', 'disciplines');
-    }
-    localStorage.setItem('academic_tree_current_kind', kind);
-    window.treeMap.loadKind(kind);
+    const validKind = (kind === 'topics' || kind === 'courses') ? kind : 'disciplines';
+    btnDisc.classList.toggle('active', validKind === 'disciplines');
+    if (btnCourses) btnCourses.classList.toggle('active', validKind === 'courses');
+    btnTopics.classList.toggle('active', validKind === 'topics');
+    if (toggleContainer) toggleContainer.setAttribute('data-active', validKind);
+
+    localStorage.setItem('academic_tree_current_kind', validKind);
+    window.treeMap.loadKind(validKind);
   };
 
   btnDisc.addEventListener('click', () => switchKind('disciplines'));
+  if (btnCourses) btnCourses.addEventListener('click', () => switchKind('courses'));
   btnTopics.addEventListener('click', () => switchKind('topics'));
 
   // 5. Căutare în arbore
@@ -58,62 +66,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 200);
   });
 
-  // 6. Controale de Zoom
+  // 6. Controale de Zoom & Notițe pe hartă
   document.getElementById('btn-zoom-in').addEventListener('click', () => window.treeMap.zoomBy(1.2));
   document.getElementById('btn-zoom-out').addEventListener('click', () => window.treeMap.zoomBy(0.8));
   document.getElementById('btn-zoom-reset').addEventListener('click', () => window.treeMap.resetZoom());
   document.getElementById('btn-zoom-fit').addEventListener('click', () => window.treeMap.fitToScreen());
 
-  // 7. Inspector Close & Dragging (fereastra de detalii poate fi trasă oriunde pe ecran)
-  document.getElementById('inspector-close').addEventListener('click', () => {
-    window.treeMap.clearSelection();
-  });
-
-  const inspectorPanel = document.getElementById('inspector-panel');
-  if (inspectorPanel) {
-    let isDraggingInspector = false;
-    let inspOffsetX = 0;
-    let inspOffsetY = 0;
-
-    inspectorPanel.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
-      // Permitem selecția textului în titlu, descriere, carduri și acțiuni
-      if (e.target.closest('#inspector-close, #inspector-body, .panel-title-text, .inspector-card-item, .inspector-tag, .inspector-actions-group')) return;
-
-      e.preventDefault();
-      const rect = inspectorPanel.getBoundingClientRect();
-      inspectorPanel.classList.add('is-dragged');
-      inspectorPanel.style.left = `${rect.left}px`;
-      inspectorPanel.style.top = `${rect.top}px`;
-
-      isDraggingInspector = true;
-      inspOffsetX = e.clientX - rect.left;
-      inspOffsetY = e.clientY - rect.top;
-      inspectorPanel.classList.add('is-dragging');
-    });
-
-    window.addEventListener('mousemove', (e) => {
-      if (!isDraggingInspector) return;
-      const rect = inspectorPanel.getBoundingClientRect();
-      const minX = 8;
-      const minY = 62;
-      const maxX = Math.max(minX, window.innerWidth - rect.width - 8);
-      const maxY = Math.max(minY, window.innerHeight - rect.height - 8);
-
-      const nx = Math.min(maxX, Math.max(minX, e.clientX - inspOffsetX));
-      const ny = Math.min(maxY, Math.max(minY, e.clientY - inspOffsetY));
-
-      inspectorPanel.style.left = `${Math.round(nx)}px`;
-      inspectorPanel.style.top = `${Math.round(ny)}px`;
-    });
-
-    window.addEventListener('mouseup', () => {
-      if (isDraggingInspector) {
-        isDraggingInspector = false;
-        inspectorPanel.classList.remove('is-dragging');
+  const btnAddMapNote = document.getElementById('btn-add-map-note');
+  if (btnAddMapNote) {
+    btnAddMapNote.addEventListener('click', () => {
+      if (window.treeMap && typeof window.treeMap.addMapNote === 'function') {
+        window.treeMap.addMapNote();
       }
     });
   }
+
+  const btnAddMapGroup = document.getElementById('btn-add-map-group');
+  if (btnAddMapGroup) {
+    btnAddMapGroup.addEventListener('click', () => {
+      if (window.treeMap && typeof window.treeMap.toggleDrawGroupMode === 'function') {
+        window.treeMap.toggleDrawGroupMode();
+      }
+    });
+  }
+
+  // 7. Meniurile chenarelor (multiple simultan, drag & resize) sunt gestionate în TreeMap (harta.js)
 
   // 7b. Sidebar Explorator (Stânga) & Deschidere Folder PDF
   const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
@@ -123,8 +100,50 @@ document.addEventListener('DOMContentLoaded', () => {
       const isOpen = explorerSidebar.classList.toggle('open');
       document.body.classList.toggle('sidebar-open', isOpen);
       btnToggleSidebar.classList.toggle('active', isOpen);
+      setTimeout(adjustBottomBarOverlap, 300);
     });
   }
+
+  // 7c. Prevenire suprapunere între bara de agenți (#agent-bar) și toggle-ul din dreapta jos (#tree-toggle-container)
+  const adjustBottomBarOverlap = () => {
+    const agentBar = document.getElementById('agent-bar');
+    const toggleBox = document.getElementById('tree-toggle-container');
+    const zoomBox = document.getElementById('zoom-controls');
+    if (!agentBar || !toggleBox) return;
+
+    agentBar.style.left = '';
+    agentBar.style.transform = '';
+    agentBar.style.bottom = '';
+
+    const barRect = agentBar.getBoundingClientRect();
+    const toggleRect = toggleBox.getBoundingClientRect();
+    const sidebarOpen = document.body.classList.contains('sidebar-open');
+    const zoomRight = zoomBox ? zoomBox.getBoundingClientRect().right : 60;
+    const minLeft = (sidebarOpen ? Math.max(zoomRight, 376) : zoomRight) + 14;
+    const maxRight = toggleRect.left - 14;
+
+    if (barRect.right > maxRight || barRect.left < minLeft) {
+      if (barRect.width <= maxRight - minLeft) {
+        const shiftedLeft = Math.max(minLeft, maxRight - barRect.width);
+        agentBar.style.left = `${Math.round(shiftedLeft)}px`;
+        agentBar.style.transform = 'none';
+      } else {
+        // Fereastră foarte îngustă: ridicăm bara de agenți deasupra toggle-ului
+        const liftedBottom = Math.round(window.innerHeight - toggleRect.top + 12);
+        agentBar.style.bottom = `${liftedBottom}px`;
+        agentBar.style.left = '50%';
+        agentBar.style.transform = 'translateX(-50%)';
+      }
+    }
+  };
+
+  window.addEventListener('resize', adjustBottomBarOverlap);
+  const agentBarEl = document.getElementById('agent-bar');
+  if (agentBarEl && typeof MutationObserver !== 'undefined') {
+    const obs = new MutationObserver(() => requestAnimationFrame(adjustBottomBarOverlap));
+    obs.observe(agentBarEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  }
+  requestAnimationFrame(adjustBottomBarOverlap);
 
   const btnOpenPdfFolder = document.getElementById('btn-open-pdf-folder');
   if (btnOpenPdfFolder) {
@@ -138,7 +157,199 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const disabledDisciplines = new Set();
-  const seenDisciplines = new Set();
+  const allDisciplineIds = new Set();
+
+  // Urmărire tastă D pentru ștergere fișiere cu Ctrl + D + Click
+  window.isDKeyPressed = false;
+  window.addEventListener('keydown', (e) => {
+    if (e.key && e.key.toLowerCase() === 'd') window.isDKeyPressed = true;
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key && e.key.toLowerCase() === 'd') window.isDKeyPressed = false;
+  });
+  window.addEventListener('blur', () => { window.isDKeyPressed = false; });
+
+  window._draggedExplorerFile = null;
+
+  const refreshAllViewsAfterFileChange = async (did) => {
+    await loadExplorerSidebar();
+    if (window.treeMap) {
+      await window.treeMap.loadKind(window.treeMap.currentKind, true);
+      const p = window.treeMap._inspectorPanels && window.treeMap._inspectorPanels.get(did);
+      if (p && p._inspectedNode) {
+        const fresh = window.treeMap._nodeMap.get(did);
+        const activeTabBtn = p.querySelector('.inspector-tab-btn.active');
+        const activeTab = activeTabBtn ? activeTabBtn.getAttribute('data-tab') : null;
+        if (fresh) window.treeMap.showInspector(fresh, activeTab);
+      }
+    }
+  };
+
+  window.uploadFilesToTarget = async (did, itemKey, fileList, folderId = '') => {
+    const files = Array.from(fileList || []);
+    if (!did || files.length === 0) return;
+    for (const file of files) {
+      await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          try {
+            await API.uploadDisciplineFile(did, itemKey || '', file.name, String(ev.target.result || ''), file.type || '', folderId || '');
+          } catch (err) {
+            alert(`Eroare la încărcarea „${file.name}”: ${err.message}`);
+          }
+          resolve();
+        };
+        reader.onerror = () => resolve();
+        reader.readAsDataURL(file);
+      });
+    }
+    await refreshAllViewsAfterFileChange(did);
+    if (window.treeMap) window.treeMap.showToast(`✓ ${files.length === 1 ? 'Fișier adăugat' : `${files.length} fișiere adăugate`}!`);
+  };
+
+  window.pickAndUploadFiles = (did, itemKey = '', folderId = '') => {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.multiple = true;
+    inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', async () => {
+      const files = inp.files;
+      inp.remove();
+      if (files && files.length > 0) {
+        await window.uploadFilesToTarget(did, itemKey, files, folderId);
+      }
+    });
+    inp.click();
+  };
+
+  const formatFileSize = (bytes) => {
+    const n = Number(bytes || 0);
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${Math.round(n / 102.4) / 10} KB`;
+    return `${Math.round(n / (1024 * 102.4)) / 10} MB`;
+  };
+
+  window.createTreeFileRow = (did, itemKey, fObj) => {
+    const row = document.createElement('div');
+    row.className = 'tree-file-item';
+    row.setAttribute('draggable', 'true');
+    row.setAttribute('data-file-id', fObj.id);
+    row.setAttribute('data-disc-id', did);
+    row.setAttribute('data-item-key', itemKey || '');
+    row.title = `${fObj.name} (${formatFileSize(fObj.size)}) · Click pentru deschidere · Trage pentru mutare · Ctrl+D+Click pentru ștergere`;
+    row.innerHTML = `
+      <svg class="tree-file-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
+        <polyline points="13 2 13 9 20 9"></polyline>
+      </svg>
+      <span class="tree-file-name">${fObj.name || 'fișier'}</span>
+      <span class="tree-file-size">${formatFileSize(fObj.size)}</span>
+    `;
+    row.addEventListener('dragstart', (e) => {
+      e.stopPropagation();
+      window._draggedExplorerFile = { did, fileId: fObj.id, fromKey: itemKey || '' };
+      row.classList.add('is-dragging-file');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', fObj.id);
+      }
+    });
+    row.addEventListener('dragend', () => {
+      window._draggedExplorerFile = null;
+      row.classList.remove('is-dragging-file');
+      document.querySelectorAll('.file-drop-hover').forEach((el) => el.classList.remove('file-drop-hover'));
+    });
+    row.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if ((e.ctrlKey || e.metaKey) && window.isDKeyPressed) {
+        try {
+          await API.deleteDisciplineFile(did, fObj.id, itemKey || '');
+          await refreshAllViewsAfterFileChange(did);
+          if (window.treeMap) window.treeMap.showToast('✓ Fișier șters!');
+        } catch (err) {
+          alert(`Eroare la ștergere: ${err.message}`);
+        }
+        return;
+      }
+      try {
+        await API.openDisciplineFile(did, fObj.id, itemKey || '');
+      } catch (err) {
+        alert(`Nu s-a putut deschide fișierul: ${err.message}`);
+      }
+    });
+    return row;
+  };
+
+  window.attachFileDropTarget = (el, targetDid, targetItemKey = '') => {
+    if (!el) return;
+    el.addEventListener('dragover', (e) => {
+      const hasExternal = e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+      const internal = window._draggedExplorerFile;
+      const canInternal = internal && internal.did === targetDid && internal.fromKey !== (targetItemKey || '');
+      if (!hasExternal && !canInternal) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = hasExternal ? 'copy' : 'move';
+      el.classList.add('file-drop-hover');
+    });
+    el.addEventListener('dragleave', (e) => {
+      if (!el.contains(e.relatedTarget)) {
+        el.classList.remove('file-drop-hover');
+      }
+    });
+    el.addEventListener('drop', async (e) => {
+      const hasFiles = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0;
+      const internal = window._draggedExplorerFile;
+      if (!hasFiles && !(internal && internal.did === targetDid)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      el.classList.remove('file-drop-hover');
+      if (hasFiles) {
+        await window.uploadFilesToTarget(targetDid, targetItemKey || '', e.dataTransfer.files);
+      } else if (internal && internal.fromKey !== (targetItemKey || '')) {
+        window._draggedExplorerFile = null;
+        try {
+          await API.moveDisciplineFile(targetDid, internal.fileId, internal.fromKey, targetItemKey || '');
+          await refreshAllViewsAfterFileChange(targetDid);
+          if (window.treeMap) window.treeMap.showToast('✓ Fișier mutat!');
+        } catch (err) {
+          alert(`Eroare la mutarea fișierului: ${err.message}`);
+        }
+      }
+    });
+  };
+  const generatedDisciplines = new Set();
+  let selectionSyncTimer = null;
+
+  window.getSelectedDisciplineIds = () => {
+    return Array.from(allDisciplineIds).filter((did) => !disabledDisciplines.has(did));
+  };
+
+  const persistSelectionToBackend = () => {
+    clearTimeout(selectionSyncTimer);
+    selectionSyncTimer = setTimeout(() => {
+      if (API.updateDisciplineSelection) {
+        API.updateDisciplineSelection(window.getSelectedDisciplineIds()).catch((err) => {
+          console.warn('Nu s-a putut salva selecția materiilor:', err);
+        });
+      }
+    }, 120);
+  };
+
+  window.updateExplorerGeneratedState = (withTopicsIds) => {
+    if (!Array.isArray(withTopicsIds)) return;
+    generatedDisciplines.clear();
+    withTopicsIds.forEach((did) => generatedDisciplines.add(did));
+
+    const treeEl = document.getElementById('explorer-tree');
+    if (!treeEl) return;
+    treeEl.querySelectorAll('.tree-level-subj[data-disc-id]').forEach((rowEl) => {
+      const did = rowEl.getAttribute('data-disc-id');
+      const hasTopics = generatedDisciplines.has(did);
+      rowEl.classList.toggle('no-topics', !hasTopics);
+    });
+  };
 
   const loadExplorerSidebar = async () => {
     window.reloadExplorerTree = loadExplorerSidebar;
@@ -146,45 +357,101 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!treeEl) return;
     try {
       const disciplines = await API.fetchDisciplines();
-      if (!Array.isArray(disciplines) || disciplines.length === 0) {
-        treeEl.innerHTML = `<div class="explorer-empty">Nicio fișă extrasă momentan. Adăugați PDF-urile în folderul „Fișe PDF” și apăsați „Extrage Text”.</div>`;
+      let studyStructure = { added_periods: [], removed_periods: [] };
+      try {
+        const s = await API.fetchSettings();
+        if (s && s.study_structure) studyStructure = s.study_structure;
+      } catch (_) {}
+      const addedPeriods = Array.isArray(studyStructure.added_periods) ? studyStructure.added_periods : [];
+
+      if ((!Array.isArray(disciplines) || disciplines.length === 0) && addedPeriods.length === 0) {
+        allDisciplineIds.clear();
+        disabledDisciplines.clear();
+        generatedDisciplines.clear();
+        const isEnTree = !window.I18N || window.I18N.lang === 'en';
+        treeEl.innerHTML = `<div class="explorer-empty">${isEnTree ? 'No syllabi extracted yet. Add PDFs to the "PDFs" folder and click "Extract Text".' : 'Nicio fișă extrasă momentan. Adăugați PDF-urile în folderul „Fișe PDF” și apăsați „Extrage Text”.'}</div>`;
         return;
       }
 
-      // Implicit toate disciplinele sunt deselectate (debifate) la pornire
+      // Sincronizăm selecția și starea de generare cu serverul (materiile nou extrase din PDF pornesc debifate și ușor transparente)
+      allDisciplineIds.clear();
+      disabledDisciplines.clear();
+      generatedDisciplines.clear();
       disciplines.forEach((d) => {
-        if (d && d.id && !seenDisciplines.has(d.id)) {
-          seenDisciplines.add(d.id);
-          disabledDisciplines.add(d.id);
+        if (d && d.id) {
+          allDisciplineIds.add(d.id);
+          if (d.has_topics) {
+            generatedDisciplines.add(d.id);
+          }
+          if (!d.selected) {
+            disabledDisciplines.add(d.id);
+          }
         }
       });
 
-      // Grupăm ierarhic: An de studiu (Licență / Master + An) -> Semestru -> Materie -> Cursuri / Laboratoare / Seminare / Proiect
-      const yearMap = new Map();
-      const sorted = [...disciplines].sort((a, b) => (a.sem_index || 0) - (b.sem_index || 0) || (a.title || '').localeCompare(b.title || ''));
+      const isEnTree = !window.I18N || window.I18N.lang === 'en';
+      const getProgLabel = (p) => {
+        if (p === 'master') return 'Master';
+        if (p === 'liceu') return isEnTree ? 'High School' : 'Liceu';
+        if (p === 'generala') return isEnTree ? 'Middle School' : 'Generală';
+        return isEnTree ? 'Bachelor' : 'Licență';
+      };
 
-      sorted.forEach((d) => {
-        const progName = d.program === 'master' ? 'Master' : 'Licență';
-        const yearKey = `${d.program || 'licenta'}_${d.year || 1}`;
-        const yearLabel = `${progName} · Anul ${d.year || 1}`;
+      const yearMap = new Map();
+      const sorted = [...(disciplines || [])].sort((a, b) => (a.sem_index || 0) - (b.sem_index || 0) || (a.title || '').localeCompare(b.title || ''));
+
+      const ensurePeriodInMap = (progRaw, yrRaw, semRaw) => {
+        const prog = String(progRaw || 'licenta').toLowerCase();
+        const yr = parseInt(yrRaw || 1, 10);
+        const semNum = parseInt(semRaw || 1, 10);
+        const progName = getProgLabel(prog);
+        const yearKey = `${prog}_${yr}`;
+        const yearPrefix = (prog === 'generala' || prog === 'liceu')
+          ? (isEnTree ? 'Grade' : 'Clasa')
+          : (isEnTree ? 'Year' : 'Anul');
+        const yearLabel = `${progName} · ${yearPrefix} ${yr}`;
         if (!yearMap.has(yearKey)) {
-          yearMap.set(yearKey, { key: yearKey, label: yearLabel, semesters: new Map() });
+          yearMap.set(yearKey, { key: yearKey, program: prog, year: yr, label: yearLabel, semesters: new Map() });
         }
         const semMap = yearMap.get(yearKey).semesters;
-        const semNum = d.semester || 1;
         const semKey = `sem_${semNum}`;
         if (!semMap.has(semKey)) {
-          semMap.set(semKey, { key: semKey, label: `Semestrul ${semNum}`, subjects: [] });
+          semMap.set(semKey, {
+            key: semKey,
+            semester: semNum,
+            label: `${isEnTree ? 'Semester' : 'Semestrul'} ${semNum}`,
+            subjects: [],
+          });
         }
-        semMap.get(semKey).subjects.push(d);
+        return semMap.get(semKey);
+      };
+
+      addedPeriods.forEach((p) => {
+        if (p && p.program && p.year) {
+          ensurePeriodInMap(p.program, p.year, p.semester || 1);
+        }
       });
 
-      const kindDefinitions = [
-        { key: 'curs', label: 'Cursuri' },
-        { key: 'laborator', label: 'Laboratoare' },
-        { key: 'seminar', label: 'Seminare' },
-        { key: 'proiect', label: 'Proiect' },
-      ];
+      sorted.forEach((d) => {
+        const semEntry = ensurePeriodInMap(d.program || 'licenta', d.year || 1, d.semester || 1);
+        semEntry.subjects.push(d);
+      });
+
+      const kindDefinitions = isEnTree
+        ? [
+            { key: 'curs', label: 'Lectures' },
+            { key: 'laborator', label: 'Labs' },
+            { key: 'seminar', label: 'Seminars' },
+            { key: 'tema', label: 'Homework' },
+            { key: 'proiect', label: 'Project' },
+          ]
+        : [
+            { key: 'curs', label: 'Cursuri' },
+            { key: 'laborator', label: 'Laboratoare' },
+            { key: 'seminar', label: 'Seminare' },
+            { key: 'tema', label: 'Teme' },
+            { key: 'proiect', label: 'Proiect' },
+          ];
 
       treeEl.innerHTML = '';
 
@@ -194,7 +461,12 @@ document.addEventListener('DOMContentLoaded', () => {
         </svg>
       `;
 
-      const syncCheckboxHierarchy = () => {
+      const syncCheckboxHierarchy = (shouldPersist = false) => {
+        treeEl.querySelectorAll('.tree-level-subj[data-disc-id]').forEach((subjRow) => {
+          const did = subjRow.getAttribute('data-disc-id');
+          subjRow.classList.toggle('is-checked', Boolean(did && !disabledDisciplines.has(did)));
+        });
+
         treeEl.querySelectorAll('.tree-year-node').forEach((yearNodeEl) => {
           const yearCheck = yearNodeEl.querySelector(':scope > .tree-level-year > .tree-check');
           const semNodes = yearNodeEl.querySelectorAll(':scope > .tree-children > .tree-sem-node');
@@ -220,18 +492,23 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.treeMap) {
           window.treeMap.setDisabledDisciplines(disabledDisciplines);
         }
+        if (shouldPersist) {
+          persistSelectionToBackend();
+        }
       };
 
       yearMap.forEach((yearObj) => {
         const yearNode = document.createElement('div');
-        yearNode.className = 'tree-folder open tree-year-node';
+        yearNode.className = 'tree-folder tree-year-node';
         yearNode.setAttribute('data-year-key', yearObj.key);
 
         const yearHeader = document.createElement('div');
         yearHeader.className = 'tree-row tree-level-year';
+        yearHeader.setAttribute('draggable', 'true');
+        const yearToggleTip = isEnTree ? `Show / hide all courses in ${yearObj.label}` : `Afișează / ascunde toate materiile din ${yearObj.label}`;
         yearHeader.innerHTML = `
           ${makeChevron()}
-          <input type="checkbox" class="tree-check" title="Afișează / ascunde toate materiile din ${yearObj.label}">
+          <input type="checkbox" class="tree-check" title="${yearToggleTip}">
           <span class="tree-row-label">${yearObj.label}</span>
         `;
         const yearCheck = yearHeader.querySelector('.tree-check');
@@ -246,23 +523,67 @@ document.addEventListener('DOMContentLoaded', () => {
               else disabledDisciplines.add(did);
             }
           });
-          syncCheckboxHierarchy();
+          syncCheckboxHierarchy(true);
         });
-        yearHeader.addEventListener('click', () => yearNode.classList.toggle('open'));
+        yearHeader.addEventListener('click', async (e) => {
+          if (e.ctrlKey && window._isDKeyDown) {
+            e.preventDefault();
+            e.stopPropagation();
+            const msg = isEnTree
+              ? `Remove "${yearObj.label}"?`
+              : `Elimini „${yearObj.label}”?`;
+            if (!confirm(msg)) return;
+            try {
+              const subIds = Array.from(yearObj.semesters.values()).flatMap((s) => s.subjects.map((x) => x.id));
+              for (const sid of subIds) {
+                await API.deleteDiscipline(sid);
+              }
+              await API.removeStudyPeriod(yearObj.program, yearObj.year, null);
+              await loadExplorerSidebar();
+              if (window.treeMap) await window.treeMap.loadKind(window.treeMap.currentKind, true);
+            } catch (err) {
+              alert(err.message);
+            }
+            return;
+          }
+          yearNode.classList.toggle('open');
+        });
+        yearHeader.addEventListener('dragstart', (e) => {
+          e.stopPropagation();
+          window._draggedSidebarItem = { type: 'year', yearKey: yearObj.key, nodeEl: yearNode };
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', yearObj.key);
+        });
+        yearHeader.addEventListener('dragover', (e) => {
+          const d = window._draggedSidebarItem;
+          if (!d || d.type !== 'year' || d.yearKey === yearObj.key) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+        });
+        yearHeader.addEventListener('drop', (e) => {
+          const d = window._draggedSidebarItem;
+          if (!d || d.type !== 'year' || d.yearKey === yearObj.key) return;
+          e.preventDefault();
+          e.stopPropagation();
+          treeEl.insertBefore(d.nodeEl, yearNode);
+          window._draggedSidebarItem = null;
+        });
 
         const yearChildren = document.createElement('div');
         yearChildren.className = 'tree-children';
 
         yearObj.semesters.forEach((semObj) => {
           const semNode = document.createElement('div');
-          semNode.className = 'tree-folder open tree-sem-node';
+          semNode.className = 'tree-folder tree-sem-node';
           semNode.setAttribute('data-sem-key', semObj.key);
 
           const semHeader = document.createElement('div');
           semHeader.className = 'tree-row tree-level-sem';
+          semHeader.setAttribute('draggable', 'true');
+          const semToggleTip = isEnTree ? `Show / hide courses in ${semObj.label}` : `Afișează / ascunde materiile din ${semObj.label}`;
           semHeader.innerHTML = `
             ${makeChevron()}
-            <input type="checkbox" class="tree-check" title="Afișează / ascunde materiile din ${semObj.label}">
+            <input type="checkbox" class="tree-check" title="${semToggleTip}">
             <span class="tree-row-label">${semObj.label}</span>
             <span class="tree-count-badge">${semObj.subjects.length}</span>
           `;
@@ -278,9 +599,56 @@ document.addEventListener('DOMContentLoaded', () => {
                 else disabledDisciplines.add(did);
               }
             });
-            syncCheckboxHierarchy();
+            syncCheckboxHierarchy(true);
           });
-          semHeader.addEventListener('click', () => semNode.classList.toggle('open'));
+          semHeader.addEventListener('click', async (e) => {
+            if (e.ctrlKey && window._isDKeyDown) {
+              e.preventDefault();
+              e.stopPropagation();
+              const msg = isEnTree
+                ? `Remove "${yearObj.label} · ${semObj.label}"?`
+                : `Elimini „${yearObj.label} · ${semObj.label}”?`;
+              if (!confirm(msg)) return;
+              try {
+                for (const subj of semObj.subjects) {
+                  await API.deleteDiscipline(subj.id);
+                }
+                await API.removeStudyPeriod(yearObj.program, yearObj.year, semObj.semester);
+                await loadExplorerSidebar();
+                if (window.treeMap) await window.treeMap.loadKind(window.treeMap.currentKind, true);
+              } catch (err) {
+                alert(err.message);
+              }
+              return;
+            }
+            semNode.classList.toggle('open');
+          });
+          semHeader.addEventListener('dragstart', (e) => {
+            e.stopPropagation();
+            window._draggedSidebarItem = { type: 'sem', yearKey: yearObj.key, semKey: semObj.key, nodeEl: semNode };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', `${yearObj.key}/${semObj.key}`);
+          });
+          semHeader.addEventListener('dragover', (e) => {
+            const d = window._draggedSidebarItem;
+            if (!d) return;
+            if ((d.type === 'sem' && d.yearKey === yearObj.key && d.semKey !== semObj.key) || d.type === 'subj') {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+            }
+          });
+          semHeader.addEventListener('drop', (e) => {
+            const d = window._draggedSidebarItem;
+            if (!d) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (d.type === 'sem' && d.yearKey === yearObj.key && d.semKey !== semObj.key) {
+              yearChildren.insertBefore(d.nodeEl, semNode);
+            } else if (d.type === 'subj') {
+              semChildren.appendChild(d.nodeEl);
+            }
+            window._draggedSidebarItem = null;
+          });
 
           const semChildren = document.createElement('div');
           semChildren.className = 'tree-children';
@@ -291,15 +659,43 @@ document.addEventListener('DOMContentLoaded', () => {
             subjNode.setAttribute('data-disc-folder', subj.id);
 
             const isSubjChecked = !disabledDisciplines.has(subj.id);
+            const hasGeneratedTopics = Boolean(subj.has_topics);
             const subjHeader = document.createElement('div');
-            subjHeader.className = 'tree-row tree-level-subj';
+            subjHeader.className = `tree-row tree-level-subj${hasGeneratedTopics ? '' : ' no-topics'}${isSubjChecked ? ' is-checked' : ''}`;
             subjHeader.setAttribute('data-disc-id', subj.id);
+            const checkTooltip = hasGeneratedTopics
+              ? (isEnTree ? `Show / hide topics for ${subj.title}` : `Afișează / ascunde tematicile materiei ${subj.title}`)
+              : (isEnTree ? `Select course ${subj.title} for topic generation` : `Selectează materia ${subj.title} pentru generarea tematicilor`);
+            const rowTooltip = hasGeneratedTopics
+              ? (isEnTree ? `${subj.title} (${subj.topics_count || 0} generated topics)` : `${subj.title} (${subj.topics_count || 0} tematici generate)`)
+              : (isEnTree ? `${subj.title} (extracted from PDF — topics not generated yet)` : `${subj.title} (extrasă din PDF — tematici negenerate încă)`);
+            const hasPdf = Boolean(subj.has_pdf);
+            const pdfTitle = hasPdf
+              ? (isEnTree ? 'Open PDF syllabus (Ctrl+Click to replace)' : 'Deschide fișa PDF (Ctrl+Click pentru înlocuire)')
+              : (isEnTree ? 'Add course syllabus (PDF)' : 'Adaugă fișa de disciplină (PDF)');
             subjHeader.innerHTML = `
               ${makeChevron()}
-              <input type="checkbox" class="tree-check" data-disc-id="${subj.id}" ${isSubjChecked ? 'checked' : ''} title="Afișează / ascunde tematicile materiei ${subj.title}">
+              <input type="checkbox" class="tree-check" data-disc-id="${subj.id}" ${isSubjChecked ? 'checked' : ''} title="${checkTooltip}">
               <span class="tree-subj-badge" style="border-color:${subj.color || '#3b82f6'}; color:${subj.color || '#3b82f6'};">${subj.initials || ''}</span>
-              <span class="tree-row-label" title="${subj.title}">${subj.title}</span>
+              <span class="tree-row-label" title="${rowTooltip}">${subj.title}</span>
+              <button type="button" class="tree-open-pdf-btn ${hasPdf ? '' : 'no-pdf'}" data-disc-id="${subj.id}" title="${pdfTitle}">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+              </button>
             `;
+            const openPdfBtn = subjHeader.querySelector('.tree-open-pdf-btn');
+            if (openPdfBtn) {
+              openPdfBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (window.handleDisciplinePdfAction) {
+                  window.handleDisciplinePdfAction(subj.id, hasPdf, e);
+                }
+              });
+            }
             const subjCheck = subjHeader.querySelector('.tree-check');
             subjCheck.addEventListener('click', (e) => e.stopPropagation());
             subjCheck.addEventListener('change', () => {
@@ -308,17 +704,69 @@ document.addEventListener('DOMContentLoaded', () => {
               } else {
                 disabledDisciplines.add(subj.id);
               }
-              syncCheckboxHierarchy();
+              syncCheckboxHierarchy(true);
             });
 
-            subjHeader.addEventListener('click', () => {
+            subjHeader.setAttribute('draggable', 'true');
+            subjHeader.addEventListener('dragstart', (e) => {
+              if (e.target.closest('input, button')) { e.preventDefault(); return; }
+              e.stopPropagation();
+              window._draggedSidebarNode = { type: 'discipline', discId: subj.id };
+              window._draggedSidebarItem = { type: 'subj', discId: subj.id, nodeEl: subjNode };
+              if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'copyMove';
+                e.dataTransfer.setData('text/plain', subj.id);
+              }
+            });
+            subjHeader.addEventListener('dragover', (e) => {
+              const d = window._draggedSidebarItem;
+              if (!d || d.type !== 'subj' || d.discId === subj.id) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+            });
+            subjHeader.addEventListener('drop', (e) => {
+              const d = window._draggedSidebarItem;
+              if (!d || d.type !== 'subj' || d.discId === subj.id) return;
+              e.preventDefault();
+              e.stopPropagation();
+              semChildren.insertBefore(d.nodeEl, subjNode);
+              window._draggedSidebarItem = null;
+            });
+            subjHeader.addEventListener('dragend', () => {
+              window._draggedSidebarNode = null;
+              window._draggedSidebarItem = null;
+            });
+
+            subjHeader.addEventListener('click', async (e) => {
+              if (e.ctrlKey && window._isDKeyDown) {
+                e.preventDefault();
+                e.stopPropagation();
+                const msg = isEnTree
+                  ? `Delete course "${subj.title}" (along with its activities and topics)?`
+                  : `Ștergi materia „${subj.title}” (împreună cu activitățile și tematicile ei)?`;
+                if (!confirm(msg)) return;
+                try {
+                  await API.deleteDiscipline(subj.id);
+                  if (window.treeMap && window.treeMap.selectedId === subj.id) {
+                    window.treeMap.clearSelection();
+                  }
+                  await loadExplorerSidebar();
+                  if (window.treeMap) {
+                    await window.treeMap.loadKind(window.treeMap.currentKind, true);
+                    window.treeMap.showToast(isEnTree ? '✓ Course deleted!' : '✓ Materie ștearsă!');
+                  }
+                } catch (err) {
+                  alert(err.message);
+                }
+                return;
+              }
               subjNode.classList.toggle('open');
               if (window.treeMap) {
                 treeEl.querySelectorAll('.tree-level-subj.active-focus').forEach((el) => el.classList.remove('active-focus'));
                 subjHeader.classList.add('active-focus');
 
-                if (window.treeMap.currentKind === 'topics') {
-                  // Dacă toggle-ul este pe Tematici, evidențiem toate tematicile materiei fără a comuta pe Discipline
+                if (window.treeMap.currentKind === 'topics' || window.treeMap.currentKind === 'courses') {
+                  // Dacă toggle-ul este pe Tematici sau Cursuri, evidențiem nodurile materiei fără a comuta pe Discipline
                   window.treeMap.highlightDisciplineTopics(subj.id);
                 } else {
                   window.treeMap.focusNode(subj.id);
@@ -328,6 +776,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const subjChildren = document.createElement('div');
             subjChildren.className = 'tree-children';
+
+            const renderSidebarMd = (txt) => {
+              if (window.treeMap && typeof window.treeMap.renderMarkdown === 'function') {
+                return window.treeMap.renderMarkdown(txt);
+              }
+              return String(txt || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            };
 
             const items = Array.isArray(subj.items) ? subj.items : [];
             kindDefinitions.forEach((kd) => {
@@ -350,47 +805,69 @@ document.addEventListener('DOMContentLoaded', () => {
               catItems.forEach((it, idx) => {
                 const itemKey = (it.key || `${kd.key}_${idx + 1}`).toLowerCase();
                 const sepIdx = it.text.indexOf(' \u2014 ');
-                if (sepIdx !== -1) {
-                  const mainTitle = it.text.slice(0, sepIdx).trim();
-                  const subRaw = it.text.slice(sepIdx + 3).trim();
-                  const subPoints = subRaw
-                    .split(/;\s*(?=\d{1,2}(?:\.\d+)+\.\s)/)
-                    .map((s) => s.trim())
-                    .filter(Boolean);
+                const mainTitle = sepIdx !== -1 ? it.text.slice(0, sepIdx).trim() : it.text;
+                const subRaw = sepIdx !== -1 ? it.text.slice(sepIdx + 3).trim() : '';
+                const subPoints = subRaw
+                  ? subRaw.split(/;\s*(?=\d{1,2}(?:\.\d+)+\.\s)/).map((s) => s.trim()).filter(Boolean)
+                  : [];
 
-                  if (subPoints.length > 0) {
-                    const itemNode = document.createElement('div');
-                    itemNode.className = 'tree-folder';
-                    itemNode.setAttribute('data-disc-id', subj.id);
-                    itemNode.setAttribute('data-item-key', itemKey);
+                if (subPoints.length > 0) {
+                  const itemNode = document.createElement('div');
+                  itemNode.className = 'tree-folder';
+                  itemNode.setAttribute('data-disc-id', subj.id);
+                  itemNode.setAttribute('data-item-key', itemKey);
 
-                    const itemHeader = document.createElement('div');
-                    itemHeader.className = 'tree-row tree-level-item';
-                    itemHeader.innerHTML = `${makeChevron()}<span class="tree-row-label tree-wrap-label">${idx + 1}. ${mainTitle}</span>`;
-                    itemHeader.addEventListener('click', () => itemNode.classList.toggle('open'));
+                  const itemHeader = document.createElement('div');
+                  itemHeader.className = 'tree-row tree-level-item';
+                  itemHeader.setAttribute('draggable', 'true');
+                  itemHeader.innerHTML = `${makeChevron()}<span class="tree-row-label tree-wrap-label md-rendered">${idx + 1}. ${renderSidebarMd(mainTitle)}</span>`;
+                  itemHeader.addEventListener('click', () => itemNode.classList.toggle('open'));
+                  itemHeader.addEventListener('dragstart', (e) => {
+                    e.stopPropagation();
+                    window._draggedSidebarNode = { type: 'item', discId: subj.id, itemKey };
+                    if (e.dataTransfer) {
+                      e.dataTransfer.effectAllowed = 'copy';
+                      e.dataTransfer.setData('text/plain', `${subj.id}::${itemKey}`);
+                    }
+                  });
+                  itemHeader.addEventListener('dragend', () => { window._draggedSidebarNode = null; });
 
-                    const itemChildren = document.createElement('div');
-                    itemChildren.className = 'tree-children';
+                  const itemChildren = document.createElement('div');
+                  itemChildren.className = 'tree-children';
 
-                    subPoints.forEach((sp) => {
-                      const subLeaf = document.createElement('div');
-                      subLeaf.className = 'tree-leaf-item tree-subleaf-item';
-                      subLeaf.textContent = sp;
-                      itemChildren.appendChild(subLeaf);
-                    });
+                  subPoints.forEach((sp) => {
+                    const subLeaf = document.createElement('div');
+                    subLeaf.className = 'tree-leaf-item tree-subleaf-item md-rendered';
+                    subLeaf.innerHTML = renderSidebarMd(sp);
+                    itemChildren.appendChild(subLeaf);
+                  });
 
-                    itemNode.appendChild(itemHeader);
-                    itemNode.appendChild(itemChildren);
-                    catChildren.appendChild(itemNode);
-                    return;
-                  }
+                  window.attachFileDropTarget(itemNode, subj.id, itemKey);
+                  itemNode.appendChild(itemHeader);
+                  itemNode.appendChild(itemChildren);
+                  catChildren.appendChild(itemNode);
+                  return;
                 }
 
                 const leaf = document.createElement('div');
                 leaf.className = 'tree-leaf-item';
+                leaf.setAttribute('draggable', 'true');
                 leaf.setAttribute('data-disc-id', subj.id);
                 leaf.setAttribute('data-item-key', itemKey);
-                leaf.textContent = `${idx + 1}. ${it.text}`;
+                leaf.addEventListener('dragstart', (e) => {
+                  e.stopPropagation();
+                  window._draggedSidebarNode = { type: 'item', discId: subj.id, itemKey };
+                  if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'copy';
+                    e.dataTransfer.setData('text/plain', `${subj.id}::${itemKey}`);
+                  }
+                });
+                leaf.addEventListener('dragend', () => { window._draggedSidebarNode = null; });
+                const leafText = document.createElement('span');
+                leafText.className = 'tree-leaf-label md-rendered';
+                leafText.innerHTML = `${idx + 1}. ${renderSidebarMd(it.text)}`;
+                window.attachFileDropTarget(leaf, subj.id, itemKey);
+                leaf.appendChild(leafText);
                 catChildren.appendChild(leaf);
               });
 
@@ -409,7 +886,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
               const bibHeader = document.createElement('div');
               bibHeader.className = 'tree-row tree-level-cat';
-              bibHeader.innerHTML = `${makeChevron()}<span class="tree-row-label">Bibliografie</span><span class="tree-count-badge">${bibList.length}</span>`;
+              bibHeader.innerHTML = `${makeChevron()}<span class="tree-row-label">${isEnTree ? 'Bibliography' : 'Bibliografie'}</span><span class="tree-count-badge">${bibList.length}</span>`;
               bibHeader.addEventListener('click', () => bibNode.classList.toggle('open'));
 
               const bibChildren = document.createElement('div');
@@ -417,10 +894,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
               bibList.forEach((entry, idx) => {
                 const leaf = document.createElement('div');
-                leaf.className = 'tree-leaf-item';
+                leaf.className = 'tree-leaf-item md-rendered';
                 leaf.setAttribute('data-disc-id', subj.id);
                 leaf.setAttribute('data-item-key', `bibliografie_${idx + 1}`);
-                leaf.textContent = `${idx + 1}. ${entry}`;
+                leaf.innerHTML = `${idx + 1}. ${renderSidebarMd(entry)}`;
                 bibChildren.appendChild(leaf);
               });
 
@@ -447,6 +924,10 @@ document.addEventListener('DOMContentLoaded', () => {
       syncCheckboxHierarchy();
     } catch (e) {
       console.warn('Eroare la încărcarea exploratorului:', e);
+      treeEl.innerHTML = `<div class="explorer-empty">Eroare la încărcarea materiilor: ${e && e.message ? e.message : e}</div>`;
+      if (window.treeMap && !window.treeMap._disciplineFilterReady) {
+        window.treeMap.setDisabledDisciplines(new Set());
+      }
     }
   };
 
@@ -577,6 +1058,282 @@ document.addEventListener('DOMContentLoaded', () => {
 
   loadExplorerSidebar();
 
+  window.handleDisciplinePdfAction = async (did, hasPdf, evt) => {
+    const wantsReplace = !hasPdf || Boolean(evt && (evt.ctrlKey || evt.metaKey));
+    if (!wantsReplace) {
+      try {
+        await API.openDisciplinePdf(did);
+        return;
+      } catch (err) {
+        if (!confirm(`Fișa PDF nu a fost găsită. Dorești să adaugi acum un fișier PDF?`)) {
+          return;
+        }
+      }
+    }
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.pdf,application/pdf';
+    input.style.display = 'none';
+    document.body.appendChild(input);
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      input.remove();
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const dataUrl = String(ev.target.result || '');
+          await API.uploadDisciplinePdf(did, file.name, dataUrl);
+          await loadExplorerSidebar();
+          if (window.treeMap) {
+            const p = window.treeMap._inspectorPanels && window.treeMap._inspectorPanels.get(did);
+            if (p && p._inspectedNode) {
+              p._inspectedNode.has_pdf = true;
+              window.treeMap._activeInspectorPanel = p;
+              window.treeMap._renderInspectorTopActions(p._inspectedNode);
+            }
+            await window.treeMap.loadKind(window.treeMap.currentKind, true);
+            window.treeMap.showToast('✓ Fișa PDF a fost salvată!');
+          }
+        } catch (err) {
+          alert(`Eroare la salvarea fișei PDF: ${err.message}`);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    input.click();
+  };
+
+  // 7d. Modal Adăugare Manuală Materii / Cursuri / Laboratoare / Seminare / Teme / Proiecte / Tematici
+  const manualModal = document.getElementById('manual-add-modal');
+  const btnManualOpen = document.getElementById('btn-add-manual-curriculum');
+  const btnManualClose = document.getElementById('manual-add-close-btn');
+  const manualDiscForm = document.getElementById('manual-disc-form');
+  const manualItemForm = document.getElementById('manual-item-form');
+  const manualTopicForm = document.getElementById('manual-topic-form');
+  const manualPeriodsForm = document.getElementById('manual-periods-form');
+  const manualProgSel = document.getElementById('manual-disc-program');
+  const manualYearSel = document.getElementById('manual-disc-year');
+  const periodProgSel = document.getElementById('period-prog-sel');
+  const periodYearSel = document.getElementById('period-year-sel');
+  const periodSemSel = document.getElementById('period-sem-sel');
+  const periodListEl = document.getElementById('manual-periods-list');
+
+  const getYearRangeForProgram = (prog) => {
+    if (prog === 'generala') return [1, 8];
+    if (prog === 'liceu') return [9, 12];
+    if (prog === 'master') return [1, 2];
+    return [1, 4];
+  };
+
+  const populateYearSelect = (progSel, yearSel) => {
+    if (!progSel || !yearSel) return;
+    const isEn = !window.I18N || window.I18N.lang === 'en';
+    const prog = progSel.value || 'licenta';
+    const [minY, maxY] = getYearRangeForProgram(prog);
+    const prev = parseInt(yearSel.value || String(minY), 10);
+    const prefix = (prog === 'generala' || prog === 'liceu')
+      ? (isEn ? 'Grade' : 'Clasa')
+      : (isEn ? 'Year' : 'An');
+    const opts = [];
+    for (let y = minY; y <= maxY; y++) {
+      opts.push(`<option value="${y}">${prefix} ${y}</option>`);
+    }
+    yearSel.innerHTML = opts.join('');
+    yearSel.value = String(Math.min(maxY, Math.max(minY, prev)));
+  };
+
+  const syncManualYearOptions = () => populateYearSelect(manualProgSel, manualYearSel);
+  const syncPeriodYearOptions = () => populateYearSelect(periodProgSel, periodYearSel);
+  if (manualProgSel) manualProgSel.addEventListener('change', syncManualYearOptions);
+  if (periodProgSel) periodProgSel.addEventListener('change', syncPeriodYearOptions);
+  syncManualYearOptions();
+  syncPeriodYearOptions();
+
+  const renderStudyPeriodsList = async () => {
+    if (!periodListEl) return;
+    const isEn = !window.I18N || window.I18N.lang === 'en';
+    let added = [];
+    try {
+      const s = await API.fetchSettings();
+      added = (s && s.study_structure && Array.isArray(s.study_structure.added_periods)) ? s.study_structure.added_periods : [];
+    } catch (_) {}
+    if (added.length === 0) {
+      const emptyTxt = window.I18N ? window.I18N.t('manual.periods.empty') : 'No custom years/semesters added yet.';
+      periodListEl.innerHTML = `<div class="apps-catalog-empty">${emptyTxt}</div>`;
+      return;
+    }
+    const progName = (p) => {
+      if (p === 'master') return 'Master';
+      if (p === 'liceu') return isEn ? 'High School' : 'Liceu';
+      if (p === 'generala') return isEn ? 'Middle School' : 'Generală';
+      return isEn ? 'Bachelor' : 'Licență';
+    };
+    const remTitle = window.I18N ? window.I18N.t('manual.periods.remove') : 'Remove period';
+    periodListEl.innerHTML = added.map((p) => {
+      const yPrefix = (p.program === 'generala' || p.program === 'liceu') ? (isEn ? 'Grade' : 'Clasa') : (isEn ? 'Year' : 'An');
+      const sPrefix = isEn ? 'Semester' : 'Semestrul';
+      const label = `${progName(p.program)} · ${yPrefix} ${p.year} · ${sPrefix} ${p.semester}`;
+      return `
+        <div class="apps-catalog-item">
+          <span class="apps-catalog-item-title">${label}</span>
+          <button type="button" class="apps-catalog-remove-btn period-remove-btn" data-prog="${p.program}" data-year="${p.year}" data-sem="${p.semester}" title="${remTitle}">×</button>
+        </div>
+      `;
+    }).join('');
+  };
+
+  if (periodListEl) {
+    periodListEl.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.period-remove-btn');
+      if (!btn) return;
+      const prog = btn.getAttribute('data-prog');
+      const yr = parseInt(btn.getAttribute('data-year'), 10);
+      const sem = parseInt(btn.getAttribute('data-sem'), 10);
+      try {
+        await API.removeStudyPeriod(prog, yr, sem);
+        await renderStudyPeriodsList();
+        await loadExplorerSidebar();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  }
+
+  if (manualPeriodsForm) {
+    manualPeriodsForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const prog = periodProgSel ? periodProgSel.value : 'licenta';
+      const yr = parseInt(periodYearSel ? periodYearSel.value : '1', 10);
+      const sem = parseInt(periodSemSel ? periodSemSel.value : '1', 10);
+      try {
+        await API.addStudyPeriod(prog, yr, sem);
+        await renderStudyPeriodsList();
+        await loadExplorerSidebar();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  }
+
+  const openManualAddModal = async () => {
+    if (!manualModal) return;
+    syncManualYearOptions();
+    syncPeriodYearOptions();
+    await renderStudyPeriodsList();
+    const itemDiscSel = document.getElementById('manual-item-disc');
+    const topicDiscSel = document.getElementById('manual-topic-disc');
+    if (itemDiscSel || topicDiscSel) {
+      try {
+        const discs = await API.fetchDisciplines();
+        const sortedDiscs = [...(discs || [])].sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+        const optsHtml = sortedDiscs.map((d) => `<option value="${d.id}">${d.title} (${d.initials || ''})</option>`).join('');
+        if (itemDiscSel) itemDiscSel.innerHTML = optsHtml;
+        if (topicDiscSel) topicDiscSel.innerHTML = optsHtml;
+      } catch (_) {}
+    }
+    manualModal.classList.add('open');
+  };
+
+  const closeManualAddModal = () => {
+    if (manualModal) manualModal.classList.remove('open');
+  };
+
+  if (btnManualOpen) btnManualOpen.addEventListener('click', openManualAddModal);
+  if (btnManualClose) btnManualClose.addEventListener('click', closeManualAddModal);
+  if (manualModal) {
+    manualModal.querySelectorAll('.manual-add-cancel').forEach((b) => b.addEventListener('click', closeManualAddModal));
+    manualModal.querySelectorAll('.manual-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const t = btn.getAttribute('data-manual-tab');
+        manualModal.querySelectorAll('.manual-tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        if (manualDiscForm) manualDiscForm.classList.toggle('active', t === 'disc');
+        if (manualItemForm) manualItemForm.classList.toggle('active', t === 'item');
+        if (manualTopicForm) manualTopicForm.classList.toggle('active', t === 'topic');
+        if (manualPeriodsForm) manualPeriodsForm.classList.toggle('active', t === 'periods');
+      });
+    });
+  }
+
+  if (manualDiscForm) {
+    manualDiscForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = (document.getElementById('manual-disc-title')?.value || '').trim();
+      if (!title) return;
+      try {
+        await API.addManualDiscipline({
+          title,
+          initials: document.getElementById('manual-disc-initials')?.value || '',
+          program: document.getElementById('manual-disc-program')?.value || 'licenta',
+          year: parseInt(document.getElementById('manual-disc-year')?.value || '1', 10),
+          semester: parseInt(document.getElementById('manual-disc-sem')?.value || '1', 10),
+          color: document.getElementById('manual-disc-color')?.value || '#2563eb',
+          summary: document.getElementById('manual-disc-summary')?.value || '',
+        });
+        manualDiscForm.reset();
+        syncManualYearOptions();
+        closeManualAddModal();
+        await loadExplorerSidebar();
+        if (window.treeMap) {
+          await window.treeMap.loadKind(window.treeMap.currentKind, true);
+          window.treeMap.showToast('✓ Materie adăugată!');
+        }
+      } catch (err) {
+        alert(`Eroare la adăugarea materiei: ${err.message}`);
+      }
+    });
+  }
+
+  if (manualItemForm) {
+    manualItemForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const did = document.getElementById('manual-item-disc')?.value || '';
+      const kind = document.getElementById('manual-item-kind')?.value || 'curs';
+      const title = (document.getElementById('manual-item-title')?.value || '').trim();
+      const description = document.getElementById('manual-item-desc')?.value || '';
+      if (!did || !title) return;
+      try {
+        await API.addManualItem({ discipline_id: did, kind, title, description });
+        document.getElementById('manual-item-title').value = '';
+        document.getElementById('manual-item-desc').value = '';
+        closeManualAddModal();
+        await loadExplorerSidebar();
+        if (window.treeMap) {
+          await window.treeMap.loadKind(window.treeMap.currentKind, true);
+          window.treeMap.showToast('✓ Activitate adăugată!');
+        }
+      } catch (err) {
+        alert(`Eroare la adăugarea activității: ${err.message}`);
+      }
+    });
+  }
+
+  if (manualTopicForm) {
+    manualTopicForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const did = document.getElementById('manual-topic-disc')?.value || '';
+      const title = (document.getElementById('manual-topic-title')?.value || '').trim();
+      const summary = document.getElementById('manual-topic-summary')?.value || '';
+      const source_ref = document.getElementById('manual-topic-source')?.value || '';
+      if (!did || !title) return;
+      try {
+        await API.addManualTopic({ discipline_id: did, title, summary, source_ref });
+        document.getElementById('manual-topic-title').value = '';
+        document.getElementById('manual-topic-summary').value = '';
+        document.getElementById('manual-topic-source').value = '';
+        closeManualAddModal();
+        await loadExplorerSidebar();
+        if (window.treeMap) {
+          await window.treeMap.loadKind(window.treeMap.currentKind, true);
+          window.treeMap.showToast('✓ Tematică adăugată!');
+        }
+      } catch (err) {
+        alert(`Eroare la adăugarea tematicii: ${err.message}`);
+      }
+    });
+  }
+
   // 8. Butonul Extrage Text (PDF)
   const btnExtractPdf = document.getElementById('btn-extract-pdf');
   btnExtractPdf.addEventListener('click', async () => {
@@ -599,99 +1356,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   });
-
-  // 9. Export Progres într-un fișier text / JSON cu dialog Explorer de salvare
-  const btnExport = document.getElementById('btn-export-progress');
-  if (btnExport) {
-    btnExport.addEventListener('click', async () => {
-      const defaultName = `progres_arbore_${new Date().toISOString().slice(0, 10)}.json`;
-
-      // 1. Încercăm File System Access API nativ (deschide fereastra Explorer "Save As" în Chrome / Edge)
-      if ('showSaveFilePicker' in window) {
-        try {
-          const res = await fetch(API.exportProgressUrl());
-          if (!res.ok) throw new Error('Eroare la preluarea datelor din server');
-          const jsonText = await res.text();
-
-          const handle = await window.showSaveFilePicker({
-            suggestedName: defaultName,
-            types: [
-              {
-                description: 'Fișiere Progres Arbore (*.json, *.txt)',
-                accept: {
-                  'application/json': ['.json'],
-                  'text/plain': ['.txt'],
-                },
-              },
-            ],
-          });
-          const writable = await handle.createWritable();
-          await writable.write(jsonText);
-          await writable.close();
-          alert('✓ Progresul a fost exportat cu succes în fișierul selectat!');
-          return;
-        } catch (pickerErr) {
-          if (pickerErr.name === 'AbortError') {
-            // Utilizatorul a apăsat Cancel / Renunță în fereastra Explorer
-            return;
-          }
-          console.warn('showSaveFilePicker a eșuat sau nu este permis, se încearcă dialogul nativ Python:', pickerErr);
-        }
-      }
-
-      // 2. Fallback: Dialogul nativ Explorer deschis prin Python (backend)
-      try {
-        const dialogRes = await API.exportViaDialog();
-        if (dialogRes.status === 'saved') {
-          alert(`✓ Progresul a fost salvat cu succes în:\n${dialogRes.path}`);
-          return;
-        } else if (dialogRes.status === 'cancelled') {
-          return;
-        }
-      } catch (backendErr) {
-        console.warn('exportViaDialog prin backend a eșuat:', backendErr);
-      }
-
-      // 3. Fallback clasic: descărcare directă prin browser (în Downloads)
-      const a = document.createElement('a');
-      a.href = API.exportProgressUrl();
-      a.download = defaultName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      alert(`Fișierul a fost descărcat în folderul implicit (Downloads):\n${defaultName}`);
-    });
-  }
-
-  // 10. Import Progres dintr-un fișier text / JSON salvat anterior
-  const btnImport = document.getElementById('btn-import-progress');
-  const inputImportFile = document.getElementById('input-import-file');
-  if (btnImport && inputImportFile) {
-    btnImport.addEventListener('click', () => {
-      inputImportFile.value = '';
-      inputImportFile.click();
-    });
-
-    inputImportFile.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = async (evt) => {
-        try {
-          const content = evt.target.result;
-          const parsed = JSON.parse(content);
-          const res = await API.importProgress(parsed);
-          alert(`✓ Progres restaurat cu succes! (${res.topics_count} tematici, ${res.edges_count} muchii)`);
-          window.treeMap.loadKind(window.treeMap.currentKind);
-          AgentsPanel.refreshStatus();
-        } catch (err) {
-          alert(`Eroare la importul fișierului: ${err.message}`);
-        }
-      };
-      reader.readAsText(file, 'utf-8');
-    });
-  }
 
   // 11. Restaurăm automat tabul activ din sesiunea anterioară (Discipline sau Tematici)
   const savedKind = localStorage.getItem('academic_tree_current_kind') || 'disciplines';
@@ -760,11 +1424,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 13. Scurtături de tastatură (Reload cu F5/Ctrl+R, Escape pentru închidere panou Gemini și modale)
+  // 13. Scurtături de tastatură (Reload, Focus search, Escape pentru închidere panou Gemini și modale)
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r')) {
+    const match = (id) => (typeof SettingsModal !== 'undefined' && SettingsModal.matchesShortcut(e, id));
+    if (match('reload_app') || e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r')) {
       e.preventDefault();
       window.location.reload();
+    } else if (match('focus_search')) {
+      e.preventDefault();
+      const sInp = document.getElementById('search-input');
+      if (sInp) { sInp.focus(); sInp.select(); }
     } else if (e.key === 'Escape') {
       if (API.closeGeminiPanel) {
         API.closeGeminiPanel();

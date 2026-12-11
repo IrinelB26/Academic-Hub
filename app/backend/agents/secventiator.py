@@ -71,6 +71,7 @@ Reguli esențiale:
 class SequencerAgent(BaseAgent):
     def __init__(self, store: GraphStore, llm: BaseLLM):
         super().__init__("sequencer", store, llm)
+        self.busy = False
 
     def _disc_label(self, did: str) -> str:
         d = self.store.disciplines.get(did)
@@ -89,106 +90,136 @@ class SequencerAgent(BaseAgent):
 
     async def run(self, stop_event: asyncio.Event):
         self.is_running = True
+        self.busy = False
         logger.info("SequencerAgent pornit.")
 
         # 0. Sincronizăm imediat precondițiile explicite din fișele disciplinelor (ex: TS -> MIA)
         self.store.sync_explicit_discipline_edges()
+        phase_a_failed = False
 
-        # Faza A: Înlănțuirea disciplinelor dacă nu este gata sau dacă au apărut discipline noi
-        current_disc_ids = set(self.store.disciplines.keys())
-        done_disc_ids = set(self.store.progress.get("phase_a_disciplines", []))
-        needs_phase_a = (
-            not self.store.progress.get("phase_a_done")
-            or bool(current_disc_ids - done_disc_ids)
-            or (len(current_disc_ids) >= 2 and not self.store.edges("discipline"))
-        )
-        if needs_phase_a:
-            ok = await self._run_phase_a()
-            if ok:
-                self.store.progress["phase_a_disciplines"] = list(current_disc_ids)
-                self.store.set_phase_a_done()
-
-        # Faza B: Consumă tematici adăugate și le înlănțuie (inclusiv punți inter-disciplinare)
-        while not stop_event.is_set():
-            # 1. Procesăm mesaje sosite
-            processed_msg = False
-            while not self.inbox.empty():
-                try:
-                    msg = self.inbox.get_nowait()
-                    await self.handle_message(msg)
-                    processed_msg = True
-                except asyncio.QueueEmpty:
-                    break
-
-            # 2. Căutăm tematici care nu au fost încă secvențiate, ordonate după topologia disciplinelor
-            active_topics = self.store.active_topics()
-            disc_order = self.store.discipline_order()
-            unsequenced = [t for t in active_topics if t["id"] not in self.store.progress["sequenced"]]
-            unsequenced.sort(key=lambda t: (disc_order.get(self.store.owner_of(t, disc_order), (999, 999, "")), t["id"]))
-
-            did_work = False
-            if unsequenced:
-                batch_size = 12 if self.pace_level in ("fast", "triage") else 6
-                batch = unsequenced[:batch_size]
-                try:
-                    await self._sequence_topics_batch(batch, active_topics)
-                    self.store.mark("sequenced", [t["id"] for t in batch])
-                    did_work = True
-                except Exception as e:
-                    logger.error("Eroare la secvențierea tematicilor: %s", e)
-                    self.send_message("all", "agent_error", f"Eroare secvențiere: {str(e)}")
-            else:
-                # 3. Verificăm dacă există perechi de discipline cu relație de precondiție (ex: TS -> MIA)
-                # ale căror tematici au fost generate în momente diferite și nu au fost încă conectate între ele
-                cross_done = set(self.store.progress.setdefault("cross_sequenced", []))
-                for d_edge in self.store.edges("discipline"):
-                    if stop_event.is_set():
-                        break
-                    d_src, d_dst = d_edge["src"], d_edge["dst"]
-                    pair_key = f"{d_src}>{d_dst}"
-                    src_topics = [t for t in active_topics if d_src in t.get("disciplines", [])]
-                    dst_topics = [t for t in active_topics if d_dst in t.get("disciplines", [])]
-                    if not src_topics or not dst_topics:
-                        continue
-
-                    # Verificăm dacă există deja vreo muchie activă între tematicile d_src și d_dst
-                    src_tids = {t["id"] for t in src_topics}
-                    dst_tids = {t["id"] for t in dst_topics}
-                    has_cross_edge = any(
-                        (e["src"] in src_tids and e["dst"] in dst_tids)
-                        for e in self.store.edges("topic")
-                    )
-                    if pair_key in cross_done and has_cross_edge:
-                        continue
-
+        try:
+            # Faza A + Faza B în buclă cooperativă
+            while not stop_event.is_set():
+                # Faza A: Înlănțuirea TUTUROR disciplinelor în harta de materii, indiferent dacă sunt selectate sau nu pentru tematici
+                current_disc_ids = set(self.store.disciplines.keys())
+                done_disc_ids = set(self.store.progress.get("phase_a_disciplines", []))
+                missing_disc_ids = current_disc_ids - done_disc_ids
+                needs_phase_a = not phase_a_failed and (
+                    not self.store.progress.get("phase_a_done")
+                    or bool(missing_disc_ids)
+                    or (len(current_disc_ids) >= 2 and not self.store.edges("discipline"))
+                )
+                if needs_phase_a:
+                    self.busy = True
                     try:
-                        await self._sequence_cross_discipline(d_src, d_dst, src_topics, dst_topics)
-                        self.store.mark("cross_sequenced", pair_key)
+                        target_ids = missing_disc_ids if (self.store.progress.get("phase_a_done") and missing_disc_ids and self.store.edges("discipline")) else None
+                        ok = await self._run_phase_a(target_ids=target_ids)
+                        if ok:
+                            self.store.progress["phase_a_disciplines"] = list(current_disc_ids)
+                            self.store.set_phase_a_done()
+                        else:
+                            phase_a_failed = True
+                    finally:
+                        self.busy = False
+
+                # 1. Procesăm mesaje sosite
+                processed_msg = False
+                while not self.inbox.empty():
+                    try:
+                        msg = self.inbox.get_nowait()
+                        await self.handle_message(msg)
+                        processed_msg = True
+                    except asyncio.QueueEmpty:
+                        break
+
+                # 2. Căutăm tematici care nu au fost încă secvențiate, ordonate după topologia disciplinelor
+                active_topics = self.store.active_topics()
+                disc_order = self.store.discipline_order()
+                unsequenced = [t for t in active_topics if t["id"] not in self.store.progress["sequenced"]]
+                unsequenced.sort(key=lambda t: (disc_order.get(self.store.owner_of(t, disc_order), (999, 999, "")), t["id"]))
+
+                did_work = False
+                if unsequenced:
+                    self.busy = True
+                    batch_size = 12 if self.pace_level in ("fast", "triage") else 6
+                    batch = unsequenced[:batch_size]
+                    try:
+                        await self._sequence_topics_batch(batch, active_topics)
+                        self.store.mark("sequenced", [t["id"] for t in batch])
                         did_work = True
                     except Exception as e:
-                        logger.error("Eroare la secvențierea inter-disciplinară %s -> %s: %s", d_src, d_dst, e)
-                        self.send_message("all", "agent_error", f"Eroare conectare inter-disciplinară: {str(e)}")
-                    break
+                        logger.error("Eroare la secvențierea tematicilor: %s", e)
+                        self.send_message("all", "agent_error", f"Eroare secvențiere: {str(e)}")
+                        break
+                    finally:
+                        self.busy = False
+                else:
+                    # 3. Verificăm dacă există perechi de discipline cu relație de precondiție (ex: TS -> MIA)
+                    # ale căror tematici au fost generate în momente diferite și nu au fost încă conectate între ele
+                    cross_done = set(self.store.progress.setdefault("cross_sequenced", []))
+                    for d_edge in self.store.edges("discipline"):
+                        if stop_event.is_set():
+                            break
+                        d_src, d_dst = d_edge["src"], d_edge["dst"]
+                        pair_key = f"{d_src}>{d_dst}"
+                        src_topics = [t for t in active_topics if d_src in t.get("disciplines", [])]
+                        dst_topics = [t for t in active_topics if d_dst in t.get("disciplines", [])]
+                        if not src_topics or not dst_topics:
+                            continue
 
-            if not did_work and not processed_msg:
-                await asyncio.sleep(0.5)
-            else:
-                await asyncio.sleep(0.05)
+                        src_tids = {t["id"] for t in src_topics}
+                        dst_tids = {t["id"] for t in dst_topics}
+                        has_cross_edge = any(
+                            (e["src"] in src_tids and e["dst"] in dst_tids)
+                            for e in self.store.edges("topic")
+                        )
+                        if pair_key in cross_done and has_cross_edge:
+                            continue
 
-        self.is_running = False
-        logger.info("SequencerAgent oprit.")
+                        self.busy = True
+                        try:
+                            await self._sequence_cross_discipline(d_src, d_dst, src_topics, dst_topics)
+                            self.store.mark("cross_sequenced", pair_key)
+                            did_work = True
+                        except Exception as e:
+                            logger.error("Eroare la secvențierea inter-disciplinară %s -> %s: %s", d_src, d_dst, e)
+                            self.send_message("all", "agent_error", f"Eroare conectare inter-disciplinară: {str(e)}")
+                        finally:
+                            self.busy = False
+                        break
 
-    async def _run_phase_a(self) -> bool:
-        """Faza A: Propunere de muchii între discipline bazat pe precondiții."""
+                if not did_work and not processed_msg:
+                    self.busy = False
+                    await asyncio.sleep(0.5)
+                else:
+                    await asyncio.sleep(0.05)
+        finally:
+            self.busy = False
+            self.is_running = False
+            logger.info("SequencerAgent oprit.")
+
+    async def _run_phase_a(self, target_ids: set[str] | None = None) -> bool:
+        """
+        Faza A: Propunere de muchii între TOATE disciplinele extrase (doar în harta de materii),
+        indiferent dacă au fost selectate sau nu pentru generarea tematicilor.
+        """
         self.store.sync_explicit_discipline_edges()
-        disciplines = list(self.store.disciplines.values())
-        if len(disciplines) < 2:
+        all_disciplines = sorted(self.store.disciplines.values(), key=lambda d: (d.sem_index, d.title))
+        if len(all_disciplines) < 2:
+            return True
+
+        disciplines_to_analyze = (
+            [d for d in all_disciplines if d.id in target_ids]
+            if target_ids
+            else all_disciplines
+        )
+        if not disciplines_to_analyze:
             return True
 
         chunk_size = 30
         all_ok = True
-        for i in range(0, len(disciplines), chunk_size):
-            chunk = disciplines[i : i + chunk_size]
+        for i in range(0, len(disciplines_to_analyze), chunk_size):
+            chunk = disciplines_to_analyze[i : i + chunk_size]
             prompt = "DISCIPLINE DE ANALIZAT:\n" + "\n".join(
                 f"- ID: {d.id} | Titlu: {d.title} ({d.initials}) | "
                 f"{'Master' if d.program == 'master' else 'Licență'} An {d.year} Sem {d.semester} | "
@@ -197,7 +228,7 @@ class SequencerAgent(BaseAgent):
                 for d in chunk
             )
             prompt += "\n\nTOATE DISCIPLINELE DISPONIBILE (pentru referință destinație/sursă):\n"
-            prompt += "\n".join(f"- {d.id} ({d.initials}: {d.title})" for d in disciplines)
+            prompt += "\n".join(f"- {d.id} ({d.initials}: {d.title}, An {d.year} Sem {d.semester})" for d in all_disciplines)
             prompt += (
                 "\n\nIdentifică toate dependențele logice și curriculare unde src_id este precondiție pentru dst_id "
                 "(adică disciplina src_id trebuie parcursă ÎNAINTE de disciplina dst_id)."
@@ -206,7 +237,7 @@ class SequencerAgent(BaseAgent):
             try:
                 res: DisciplineEdgesResult = await self.llm.generate_structured(
                     prompt=prompt,
-                    system_instruction=DISC_SYSTEM_PROMPT,
+                    system_instruction=DISC_SYSTEM_PROMPT + self.lang_instruction(),
                     response_model=DisciplineEdgesResult,
                     temperature=0.1,
                 )
@@ -227,7 +258,11 @@ class SequencerAgent(BaseAgent):
                     self.send_message(
                         recipient="critic",
                         msg_type="discipline_edges_added",
-                        text=f"Am adăugat {len(added_edges)} muchii de disciplină în Faza A.",
+                        text=(
+                            f"Added {len(added_edges)} course prerequisite edges in Phase A."
+                            if self.is_en else
+                            f"Am adăugat {len(added_edges)} muchii de disciplină în Faza A."
+                        ),
                         payload={"edge_ids": added_edges},
                     )
             except Exception as e:
@@ -283,6 +318,18 @@ class SequencerAgent(BaseAgent):
             for de in disc_edges
         ) or "Nu există relații explicite între discipline."
 
+        batch_dids = set()
+        batch_tids = set()
+        for t in batch + selected_candidates:
+            batch_tids.add(t["id"])
+            batch_dids.update(t.get("disciplines") or [])
+        resources_ctx = self.store.build_agents_resources_context(
+            batch_dids,
+            batch_tids,
+            include_file_excerpts=False,
+            max_total_chars=4500,
+        )
+
         prompt = f"""RELAȚII DE PRECONDIȚIE ÎNTRE DISCIPLINE:
 {disc_rels_desc}
 
@@ -291,6 +338,9 @@ TEMATICI DIN LOTUL CURENT DE ÎNLĂNȚUIT:
 
 CELELALTE TEMATICI EXISTENTE ÎN GRAF:
 {candidates_desc or 'Nu există alte tematici în graf.'}
+
+RESURSE, FIȘIERE ȘI LINKURI DISPONIBILE:
+{resources_ctx or 'Nicio resursă suplimentară.'}
 
 Stabilește muchiile de precondiție (src_id -> dst_id, unde src_id trebuie învățat ÎNAINTE de dst_id) verificând TOATE cele 3 direcții:
 1. Dinspre tematicile existente spre lotul curent (id_existent -> id_lot_curent): ce tematici existente sunt precondiții necesare înaintea tematicilor din lotul curent.
@@ -303,7 +353,7 @@ Stabilește muchiile de precondiție (src_id -> dst_id, unde src_id trebuie înv
 
         res: TopicEdgesResult = await self.llm.generate_structured(
             prompt=prompt,
-            system_instruction=TOPIC_SYSTEM_PROMPT,
+            system_instruction=TOPIC_SYSTEM_PROMPT + self.lang_instruction(),
             response_model=TopicEdgesResult,
             temperature=0.2,
         )
@@ -326,7 +376,11 @@ Stabilește muchiile de precondiție (src_id -> dst_id, unde src_id trebuie înv
             self.send_message(
                 recipient="critic",
                 msg_type="edges_proposed",
-                text=f"Am propus {len(proposed_eids)} muchii noi între tematici pentru revizuire.",
+                text=(
+                    f"Proposed {len(proposed_eids)} new topic edges for review."
+                    if self.is_en else
+                    f"Am propus {len(proposed_eids)} muchii noi între tematici pentru revizuire."
+                ),
                 payload={"edge_ids": proposed_eids},
             )
 
@@ -374,7 +428,7 @@ Propune între 4 și 12 muchii inter-disciplinare bine justificate (src_id din {
 
         res: TopicEdgesResult = await self.llm.generate_structured(
             prompt=prompt,
-            system_instruction=TOPIC_SYSTEM_PROMPT,
+            system_instruction=TOPIC_SYSTEM_PROMPT + self.lang_instruction(),
             response_model=TopicEdgesResult,
             temperature=0.2,
         )
@@ -398,6 +452,9 @@ Propune între 4 și 12 muchii inter-disciplinare bine justificate (src_id din {
                 recipient="critic",
                 msg_type="edges_proposed",
                 text=(
+                    f"Connected {len(proposed_eids)} cross-course bridges between "
+                    f"{src_d.initials if src_d else src_disc_id} and {dst_d.initials if dst_d else dst_disc_id}."
+                    if self.is_en else
                     f"Am conectat {len(proposed_eids)} punți inter-disciplinare între "
                     f"{src_d.initials if src_d else src_disc_id} și {dst_d.initials if dst_d else dst_disc_id}."
                 ),
@@ -483,7 +540,7 @@ Propune între 4 și 12 muchii inter-disciplinare bine justificate (src_id din {
 
         res: SequencerReconsiderResult = await self.llm.generate_structured(
             prompt=user_prompt,
-            system_instruction=sys_prompt,
+            system_instruction=sys_prompt + self.lang_instruction(),
             response_model=SequencerReconsiderResult,
             temperature=0.1,
         )
@@ -491,7 +548,10 @@ Propune între 4 și 12 muchii inter-disciplinare bine justificate (src_id din {
         removed_count = 0
         for eid in res.edges_to_remove:
             if eid in self.store.state["edges"]:
-                self.store.set_edge_status(eid, "rejected", author="sequencer", text="Eliminată la reconsiderarea ordinii de învățare")
+                self.store.set_edge_status(
+                    eid, "rejected", author="sequencer",
+                    text="Removed during learning-order reconsideration" if self.is_en else "Eliminată la reconsiderarea ordinii de învățare"
+                )
                 removed_count += 1
 
         added_count = 0
@@ -511,9 +571,39 @@ Propune între 4 și 12 muchii inter-disciplinare bine justificate (src_id din {
 
         self.send_message(
             "all", "sequencer_reconsider_done",
-            f"Secvențiatorul a regândit ordinea de învățare: +{added_count} muchii create, -{removed_count} muchii eliminate."
+            (
+                f"Sequencer reconsidered learning order: +{added_count} edges created, -{removed_count} edges removed."
+                if self.is_en else
+                f"Secvențiatorul a regândit ordinea de învățare: +{added_count} muchii create, -{removed_count} muchii eliminate."
+            )
         )
         return {"added": added_count, "removed": removed_count, "explanation": res.explanation}
+
+    async def reconsider_discipline_connections(self, custom_instruction: str = "") -> dict:
+        """
+        Regândește și completează conexiunile dintre TOATE materiile în harta de materii,
+        indiferent dacă au fost selectate sau nu pentru generarea tematicilor.
+        """
+        before_count = len(self.store.edges("discipline"))
+        ok = await self._run_phase_a(target_ids=None)
+        if ok:
+            self.store.progress["phase_a_disciplines"] = list(self.store.disciplines.keys())
+            self.store.set_phase_a_done()
+        after_count = len(self.store.edges("discipline"))
+        added = max(0, after_count - before_count)
+        self.send_message(
+            "all", "sequencer_reconsider_done",
+            (
+                f"Sequencer analyzed course map connections ({after_count} active connections, +{added} new)."
+                if self.is_en else
+                f"Secvențiatorul a analizat conexiunile din harta de materii ({after_count} conexiuni active, +{added} noi)."
+            )
+        )
+        return {
+            "added": added,
+            "total": after_count,
+            "explanation": "Course connections updated." if self.is_en else "Conexiuni între materii actualizate.",
+        }
 
 SecventiatorPreconditii = SequencerAgent
 

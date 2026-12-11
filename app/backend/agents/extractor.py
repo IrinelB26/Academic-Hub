@@ -21,7 +21,7 @@ logger = logging.getLogger("arbore.extractor")
 
 class ExtractedTopic(BaseModel):
     title: str = Field(description="Titlul concis și clar al tematicii atomice (ex: 'Algoritmi de căutare în grafuri', 'Calcul matriceal')")
-    summary: str = Field(description="O scurtă descriere (1-2 fraze) a conceptelor acoperite")
+    summary: str = Field(description="O scurtă descriere (1-2 fraze) a conceptelor acoperite (poate folosi formatare Markdown: **bold**, *italic*, `cod`, liste `-`)")
     source_items: List[str] = Field(description="Lista cheilor din fișă din care provine această tematică (ex: ['curs_1', 'laborator_2'])")
     merge_with_id: Optional[str] = Field(default=None, description="ID-ul unei tematici existente identice (din lista de candidați), dacă este duplicat. Altfel null.")
 
@@ -41,13 +41,13 @@ class ExtractionResult(BaseModel):
 class RefinedTopicItem(BaseModel):
     id: str = Field(description="ID-ul tematicii originale existente pe ecran")
     title: str = Field(description="Numele rafinat: mai ușor de înțeles, clar și inteligibil academic")
-    summary: str = Field(description="Descrierea îmbunătățită și îmbogățită pedagogic (1-3 fraze clare)")
+    summary: str = Field(description="Descrierea îmbunătățită și îmbogățită pedagogic (1-3 fraze clare; poate folosi formatare Markdown)")
 
 
 class SplitTopicItem(BaseModel):
     parent_id: str = Field(description="ID-ul tematicii existente care este separată/granularizată")
     title: str = Field(description="Numele noului micro-concept atomic desprins din tematică")
-    summary: str = Field(description="Descrierea noului micro-concept atomic")
+    summary: str = Field(description="Descrierea noului micro-concept atomic (poate folosi formatare Markdown)")
 
 
 class ExtractorReconsiderResult(BaseModel):
@@ -76,55 +76,72 @@ Instrucțiuni critice pentru granularitate:
    ATENȚIE: NU inventa numere de cursuri inexistente (dacă materia are 6 cursuri, cheile sunt STRICT curs_1 .. curs_6; NU genera curs_7, curs_18 etc.! Dacă o tematică derivă dintr-un subpunct al cursului 4, cheia este 'curs_4').
 4. CANDIDAȚI EXISTENȚI: Doar dacă o tematică este IDENTICĂ cu un concept deja existent în universitate, pune `merge_with_id`. Altfel, lasă `null` pentru a crea o tematică nouă.
 5. CONDIȚII NECESARE (SOFTWARE & HARDWARE): Din secțiunea `conditii` a fișei, extrage în `required_tools` NUMAI programele software și aparatura hardware menționate (ex: programe CAD, calculatoare PC, machete/echipamente de laborator), ignorând sălile, capacitatea de locuri, tablele, videoproiectoarele și ecranele de proiecție.
+6. FORMATARE MARKDOWN: În descrierile (`summary`) tematicilor și în alte texte explicative generate, poți folosi formatare Markdown (**bold**, *italic*, `cod inline`, liste `-` / `1.`, `==evidențiere==`, subtitluri) pentru a structura clar conceptele cheie.
 """
 
 
 class TopicExtractorAgent(BaseAgent):
     def __init__(self, store: GraphStore, llm: BaseLLM):
         super().__init__("extractor", store, llm)
+        self.busy = False
 
     async def run(self, stop_event: asyncio.Event):
         self.is_running = True
+        self.busy = False
         logger.info("TopicExtractorAgent pornit.")
 
         self.store.sync_explicit_discipline_edges()
 
-        while not stop_event.is_set():
-            # Ordonăm dinamic disciplinele neextrase în ordinea topologică a precondițiilor (ex: TS înainte de MIA)
-            disc_order = self.store.discipline_order()
-            unextracted = [
-                d for d in self.store.disciplines.values()
-                if d.id not in self.store.progress["extracted"]
-            ]
-            if not unextracted:
-                break
-            unextracted.sort(key=lambda d: disc_order.get(d.id, (999, d.sem_index, d.title)))
-            disc = unextracted[0]
+        try:
+            while not stop_event.is_set():
+                # Procesăm orice mesaje sosite în inbox (ex: de la critic)
+                while not self.inbox.empty():
+                    try:
+                        msg = self.inbox.get_nowait()
+                        await self.handle_message(msg)
+                    except asyncio.QueueEmpty:
+                        break
 
-            # Procesăm orice mesaje sosite în inbox (ex: de la critic)
-            while not self.inbox.empty():
+                # Propunem spre generarea tematicilor DOAR disciplinele selectate de utilizator
+                disc_order = self.store.discipline_order()
+                with_topics = self.store.disciplines_with_topics()
+                extracted_set = set(self.store.progress.get("extracted", []))
+                unextracted = [
+                    d for d in self.store.disciplines.values()
+                    if d.items
+                    and self.store.is_discipline_selected(d.id)
+                    and (d.id not in extracted_set or d.id not in with_topics)
+                ]
+                if not unextracted:
+                    self.busy = False
+                    await asyncio.sleep(0.4)
+                    continue
+
+                unextracted.sort(key=lambda d: disc_order.get(d.id, (999, d.sem_index, d.title)))
+                disc = unextracted[0]
+
+                self.busy = True
                 try:
-                    msg = self.inbox.get_nowait()
-                    await self.handle_message(msg)
-                except asyncio.QueueEmpty:
+                    added_count = await self._process_discipline(disc)
+                    if added_count > 0 or not disc.items:
+                        self.store.mark("extracted", disc.id)
+                except Exception as e:
+                    logger.error("Eroare la extragerea tematicilor pentru %s: %s", disc.id, e)
+                    self.send_message(
+                        "all", "agent_error",
+                        f"Topic extraction error for {disc.initials}: {str(e)}" if self.is_en else f"Eroare la extragerea tematicilor pentru {disc.initials}: {str(e)}"
+                    )
+                    self.busy = False
                     break
+                finally:
+                    self.busy = False
 
-            try:
-                await self._process_discipline(disc)
-                self.store.mark("extracted", disc.id)
-            except Exception as e:
-                logger.error("Eroare la extragerea tematicilor pentru %s: %s", disc.id, e)
-                self.send_message(
-                    "all", "agent_error",
-                    f"Eroare la extragerea tematicilor pentru {disc.initials}: {str(e)}"
-                )
-                break
-
-            # Ritmare scurtă
-            await asyncio.sleep(0.05)
-
-        self.is_running = False
-        logger.info("TopicExtractorAgent finalizat.")
+                # Ritmare scurtă
+                await asyncio.sleep(0.05)
+        finally:
+            self.busy = False
+            self.is_running = False
+            logger.info("TopicExtractorAgent finalizat.")
 
     async def _process_discipline(self, disc: Discipline):
         # 1. Pregătim itemii didactici și bibliografia
@@ -133,7 +150,7 @@ class TopicExtractorAgent(BaseAgent):
             lines.append(f"bibliografie_{idx}: {bib_entry}")
         items_text = "\n".join(lines)
         if not items_text.strip():
-            return
+            return 0
 
         # 2. Căutăm candidați existenți pentru unificare folosind rapidfuzz
         active_topics = self.store.active_topics()
@@ -152,6 +169,12 @@ class TopicExtractorAgent(BaseAgent):
             if candidates:
                 candidates_text = "\n".join(candidates[:20])
 
+        resources_ctx = self.store.build_agents_resources_context(
+            [disc.id],
+            include_file_excerpts=True,
+            max_total_chars=6000,
+        )
+
         prompt = f"""Disciplina: {disc.title} (Inițiale: {disc.initials}, An {disc.year}, Sem {disc.semester})
 
 SECȚIUNEA CONDIȚII DIN FIȘĂ (extrage în required_tools DOAR programele software și aparatura hardware):
@@ -159,6 +182,9 @@ SECȚIUNEA CONDIȚII DIN FIȘĂ (extrage în required_tools DOAR programele soft
 
 CONȚINUT CURSURI / LABOARATOARE / PROIECTE:
 {items_text}
+
+RESURSE ATAȘATE (FIȘIERE, CUPRINSURI PDF, LINKURI WEB, OBSERVAȚII):
+{resources_ctx or 'Nicio resursă suplimentară.'}
 
 TEMATICI CANDIDATE PENTRU UNIFICARE (dacă găsești un duplicat exact, specifică merge_with_id):
 {candidates_text}
@@ -169,7 +195,7 @@ IMPORTANT: Extrage o listă completă de tematici atomice la granularitate fină
         # Apel LLM
         res: ExtractionResult = await self.llm.generate_structured(
             prompt=prompt,
-            system_instruction=SYSTEM_PROMPT,
+            system_instruction=SYSTEM_PROMPT + self.lang_instruction(),
             response_model=ExtractionResult,
             temperature=0.2,
         )
@@ -251,9 +277,14 @@ IMPORTANT: Extrage o listă completă de tematici atomice la granularitate fină
         self.send_message(
             recipient="sequencer",
             msg_type="topics_added",
-            text=f"Am extras {len(added_tids)} tematici pentru disciplina {disc.initials} ({disc.title}).",
+            text=(
+                f"Extracted {len(added_tids)} topics for course {disc.initials} ({disc.title})."
+                if self.is_en else
+                f"Am extras {len(added_tids)} tematici pentru disciplina {disc.initials} ({disc.title})."
+            ),
             payload={"discipline": disc.id, "topic_ids": added_tids},
         )
+        return len(added_tids)
 
     async def handle_message(self, msg: dict):
         mtype = msg.get("type")
@@ -326,7 +357,7 @@ IMPORTANT: Extrage o listă completă de tematici atomice la granularitate fină
 
         res: ExtractorReconsiderResult = await self.llm.generate_structured(
             prompt=user_prompt,
-            system_instruction=sys_prompt,
+            system_instruction=sys_prompt + self.lang_instruction(),
             response_model=ExtractorReconsiderResult,
             temperature=0.2,
         )
@@ -335,7 +366,11 @@ IMPORTANT: Extrage o listă completă de tematici atomice la granularitate fină
         for rt in res.refined_topics:
             if rt.id in self.store.topics:
                 self.store.rename_topic(rt.id, rt.title, rt.summary, author="extractor")
-                self.store.add_topic_note(rt.id, author="extractor", text="Nume și descriere reconsiderate pentru claritate și granularitate.")
+                self.store.add_topic_note(
+                    rt.id,
+                    author="extractor",
+                    text="Name and description refined for clarity and granularity." if self.is_en else "Nume și descriere reconsiderate pentru claritate și granularitate.",
+                )
                 updated_count += 1
 
         split_count = 0
@@ -354,14 +389,18 @@ IMPORTANT: Extrage o listă completă de tematici atomice la granularitate fină
                 if new_tid:
                     self.store.add_edge(
                         "topic", st.parent_id, new_tid,
-                        "Micro-concept granularizat din tematica părinte",
+                        "Granularized micro-concept from parent topic" if self.is_en else "Micro-concept granularizat din tematica părinte",
                         0.9, author="extractor", status="accepted"
                     )
                     split_count += 1
 
         self.send_message(
             "all", "extractor_reconsider_done",
-            f"Extractorul a optimizat {updated_count} tematici și a granularizat {split_count} concepte noi pe ecran."
+            (
+                f"Extractor refined {updated_count} topics and split {split_count} new concepts on screen."
+                if self.is_en else
+                f"Extractorul a optimizat {updated_count} tematici și a granularizat {split_count} concepte noi pe ecran."
+            )
         )
         return {"updated": updated_count, "split": split_count, "explanation": res.explanation}
 

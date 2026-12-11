@@ -47,13 +47,20 @@ class Orchestrator:
     def _build_agents(self):
         settings = load_settings()
 
+        is_en = settings.get("language", "en") != "ro"
+
         def make_llm(agent_name: str):
             cfg = effective_agent_config(settings, agent_name)
             key = cfg.get("api_key", "").strip()
             if not key:
                 raise ValueError(
-                    f"Cheia API Vertex AI pentru agentul '{agent_name}' nu este configurată! "
-                    "Accesați meniul 'Setări' și introduceți cheia API generată în Google Cloud Studio."
+                    (
+                        f"API key for agent '{agent_name}' is not configured! "
+                        "Open 'Settings' -> 'Agents' and enter your Gemini API key."
+                    ) if is_en else (
+                        f"Cheia API Vertex AI pentru agentul '{agent_name}' nu este configurată! "
+                        "Accesați meniul 'Setări' și introduceți cheia API generată în Google Cloud Studio."
+                    )
                 )
             return VertexAILLM(
                 api_key=key,
@@ -71,14 +78,17 @@ class Orchestrator:
         if not self.extractor or not self.sequencer or not self.critic:
             self._build_agents()
 
-    async def reconsider_agent(self, agent_name: str, topic_ids: list[str], custom_instruction: str = "") -> dict:
+    async def reconsider_agent(self, agent_name: str, topic_ids: list[str], custom_instruction: str = "", kind: str = "topics") -> dict:
         self._ensure_agents()
         self._stop_event.clear()
-        target_label = "Toți Agenții" if agent_name == "all" else agent_name.capitalize()
-        self.store.set_run(status="running", note=f"Activ: {target_label}...")
+        is_en = self.extractor.is_en if self.extractor else True
+        target_label = ("All Agents" if is_en else "Toți Agenții") if agent_name == "all" else agent_name.capitalize()
+        self.store.set_run(status="running", note=f"{'Active' if is_en else 'Activ'}: {target_label}...")
         self.store.emit({"type": "run", "run": self.store.state.get("run", {})})
 
         async def _do():
+            if kind == "disciplines" and agent_name in ("sequencer", "all"):
+                return await self.sequencer.reconsider_discipline_connections(custom_instruction=custom_instruction)
             if agent_name == "extractor":
                 return await self.extractor.reconsider_topics(topic_ids, custom_instruction=custom_instruction)
             elif agent_name == "sequencer":
@@ -201,14 +211,69 @@ class Orchestrator:
         await self.stop()
         self.store.reset()
 
+    def _has_pending_work(self) -> bool:
+        """Verifică dacă mai există lucru activ sau în așteptare pentru oricare dintre cei 3 agenți."""
+        for ag in (self.extractor, self.sequencer, self.critic):
+            if ag and (getattr(ag, "busy", False) or not ag.inbox.empty()):
+                return True
+
+        current_disc_ids = set(self.store.disciplines.keys())
+        done_disc_ids = set(self.store.progress.get("phase_a_disciplines", []))
+        if len(current_disc_ids) >= 2 and (
+            not self.store.progress.get("phase_a_done")
+            or bool(current_disc_ids - done_disc_ids)
+        ):
+            if self.sequencer and self.sequencer.is_running:
+                return True
+
+        with_topics = self.store.disciplines_with_topics()
+        extracted_set = set(self.store.progress.get("extracted", []))
+        if self.extractor and self.extractor.is_running:
+            has_unextracted = any(
+                d.items and self.store.is_discipline_selected(d.id)
+                and (d.id not in extracted_set or d.id not in with_topics)
+                for d in self.store.disciplines.values()
+            )
+            if has_unextracted:
+                return True
+
+        active_topics = self.store.active_topics()
+        sequenced_set = set(self.store.progress.get("sequenced", []))
+        if any(t["id"] not in sequenced_set for t in active_topics):
+            return True
+
+        cross_done = set(self.store.progress.get("cross_sequenced", []))
+        topic_edges = self.store.edges("topic")
+        for d_edge in self.store.edges("discipline"):
+            d_src, d_dst = d_edge["src"], d_edge["dst"]
+            pair_key = f"{d_src}>{d_dst}"
+            src_topics = [t for t in active_topics if d_src in t.get("disciplines", [])]
+            dst_topics = [t for t in active_topics if d_dst in t.get("disciplines", [])]
+            if not src_topics or not dst_topics:
+                continue
+            src_tids = {t["id"] for t in src_topics}
+            dst_tids = {t["id"] for t in dst_topics}
+            has_cross_edge = any((e["src"] in src_tids and e["dst"] in dst_tids) for e in topic_edges)
+            if not (pair_key in cross_done and has_cross_edge):
+                return True
+
+        reviewed_set = set(self.store.progress.get("reviewed", []))
+        if any(e["status"] == "proposed" and e["id"] not in reviewed_set for e in topic_edges):
+            return True
+
+        return False
+
     async def _message_router_loop(self):
-        """Rutează mesajele din GraphStore către cozile inbox ale agenților destinatari."""
-        last_seen_msg_id = 0
+        """Rutează mesajele din GraphStore către cozile inbox ale agenților destinatari și detectează finalizarea."""
+        last_seen_msg_id = len(self.store.state.get("messages", []))
+        if self.store.state.get("messages"):
+            last_seen_msg_id = self.store.state["messages"][-1]["id"]
         agents_map = {
             "extractor": self.extractor,
             "sequencer": self.sequencer,
             "critic": self.critic,
         }
+        idle_ticks = 0
 
         while not self._stop_event.is_set():
             msgs = self.store.state.get("messages", [])
@@ -223,7 +288,32 @@ class Orchestrator:
                 elif rec in agents_map and agents_map[rec]:
                     await agents_map[rec].inbox.put(m)
 
-            await asyncio.sleep(0.1)
+            if (time.time() - self.start_time) >= 1.8 and not new_msgs and not self._has_pending_work():
+                idle_ticks += 1
+                if idle_ticks >= 6:
+                    logger.info("Toate sarcinile selectate și conexiunile din harta de materii au fost finalizate.")
+                    asyncio.create_task(self._complete_when_done())
+                    break
+            else:
+                idle_ticks = 0
+
+            await asyncio.sleep(0.15)
+
+    async def _complete_when_done(self):
+        """Oprește bucla agenților în mod curat după finalizarea tuturor sarcinilor curente."""
+        if self._stop_event.is_set():
+            return
+        self._stop_event.set()
+        for t in self._tasks:
+            if t and not t.done():
+                t.cancel()
+        if self._pacer_task and not self._pacer_task.done():
+            self._pacer_task.cancel()
+        await asyncio.gather(*[t for t in self._tasks if t], return_exceptions=True)
+        self._tasks.clear()
+        self.store.set_run(status="completed", note="Generare finalizată.")
+        self.store.save()
+        self.store.emit({"type": "run", "run": self.store.state.get("run", {})})
 
     async def _pacer_loop(self):
         """Rulează periodic (la fiecare minut) pentru a regla ritmul agenților."""

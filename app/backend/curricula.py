@@ -69,7 +69,8 @@ class Discipline:
 
     @property
     def label(self) -> str:
-        prog = "Master " if self.program == "master" else ""
+        prog_map = {"master": "Master ", "liceu": "Liceu ", "generala": "Generală "}
+        prog = prog_map.get(self.program, "")
         return f"{prog}An {self.year} · Sem {self.semester}"
 
 
@@ -175,6 +176,51 @@ def parse_obiective_list(raw: str) -> list[str]:
             out.append(cleaned)
 
     return out
+
+
+def build_discipline_summary(disc: Discipline) -> str:
+    """
+    Construiește o descriere concisă și coerentă a disciplinei pornind de la
+    obiectivul general (7.1) și principalele teme/activități din fișă.
+    """
+    parts: list[str] = []
+    if disc.obiective:
+        t = _fix_text(disc.obiective)
+        if t.lower() not in ("nespecificat", "nu este cazul", "-"):
+            m71 = re.search(
+                r"7\.1\.?\s*(?:Obiectivul\s+general\s+al\s+disciplinei)?\s*(.*?)(?=\s*7\.2\.?|$)",
+                t,
+                flags=re.IGNORECASE,
+            )
+            gen = (m71.group(1) if m71 else t).strip(" \t\r\n-;:,.")
+            gen = re.sub(r"^Obiectivul\s+general\s+al\s+disciplinei\s*:?\s*", "", gen, flags=re.IGNORECASE).strip()
+            if len(gen) >= 12:
+                if gen[-1] not in ".!?":
+                    gen += "."
+                parts.append(gen[0].upper() + gen[1:])
+
+    # Extragem primele 5 teme distincte din cursuri (sau alte activități dacă nu există cursuri)
+    topic_titles: list[str] = []
+    seen: set[str] = set()
+    preferred = [it for it in disc.items if it.kind == "curs"] or list(disc.items)
+    for it in preferred:
+        main = it.text.split(" \u2014 ")[0].strip(" .;,-")
+        main = re.sub(r"\s*[–\-]\s*\d+\s*(?:ore|h).*$", "", main, flags=re.IGNORECASE).strip(" .;,-")
+        if len(main) >= 4 and main.lower() not in seen:
+            seen.add(main.lower())
+            topic_titles.append(main)
+        if len(topic_titles) >= 5:
+            break
+
+    if topic_titles:
+        parts.append("Principalele teme abordate includ: " + "; ".join(topic_titles) + ".")
+
+    if not parts and disc.competente:
+        comp = parse_competente_list(disc.competente)
+        if comp:
+            parts.append(" ".join(comp[:2]))
+
+    return " ".join(parts).strip()
 
 
 def extract_hw_sw_conditii(raw: str) -> list[str]:
@@ -637,17 +683,25 @@ def _initials_from(stem: str, title: str) -> str:
 
 def _parse_path(rel: Path) -> tuple[str, int, int]:
     parts = [p.lower() for p in rel.parts]
-    year_part = next((p for p in parts if p.startswith("anul")), "anul_1")
+    year_part = next((p for p in parts if p.startswith(("anul", "clasa", "liceu", "generala"))), "anul_1")
     sem_part = next((p for p in parts if p.startswith("semestrul")), "semestrul_1")
-    program = "master" if "master" in year_part else "licenta"
+    if "master" in year_part:
+        program = "master"
+    elif "liceu" in year_part:
+        program = "liceu"
+    elif "generala" in year_part:
+        program = "generala"
+    else:
+        program = "licenta"
     year = int(re.search(r"\d+", year_part).group()) if re.search(r"\d+", year_part) else 1
     sem = int(re.search(r"\d+", sem_part).group()) if re.search(r"\d+", sem_part) else 1
     return program, year, sem
 
 
 def sem_index(program: str, year: int, semester: int) -> int:
-    base = 0 if program == "licenta" else 8
-    return base + (year - 1) * 2 + semester
+    bases = {"generala": 0, "liceu": 40, "licenta": 100, "master": 130}
+    base = bases.get(str(program or "licenta").lower(), 160)
+    return base + (year - 1) * 4 + semester
 
 
 # ── Parsare ───────────────────────────────────────────────────────────────────
@@ -710,8 +764,14 @@ def is_excluded(path: Path, title: str, patterns: Iterable[str]) -> bool:
     return any(p.lower() in hay for p in patterns)
 
 
-def load_corpus(root: Path | str = TEXT_DIR, exclude: Iterable[str] | None = None) -> list[Discipline]:
+def load_corpus(root: Path | str | None = None, exclude: Iterable[str] | None = None) -> list[Discipline]:
     """Incarca toate disciplinele relevante, ordonate cronologic, fara duplicate."""
+    if root is None:
+        try:
+            from .setari import get_text_dir
+            root = get_text_dir()
+        except Exception:
+            root = TEXT_DIR
     root = Path(root)
     patterns = list(DEFAULT_EXCLUDE if exclude is None else exclude)
     if not root.exists():
@@ -742,7 +802,8 @@ def load_corpus(root: Path | str = TEXT_DIR, exclude: Iterable[str] | None = Non
         if len(group) < 2:
             continue
         for d in group:
-            d.initials = f"{init}·{'M' if d.program == 'master' else ''}{d.year}"
+            prog_prefix = {"master": "M", "liceu": "L", "generala": "G"}.get(d.program, "")
+        d.initials = f"{init}·{prog_prefix}{d.year}"
         sub: dict[str, list[Discipline]] = {}
         for d in group:
             sub.setdefault(d.initials, []).append(d)

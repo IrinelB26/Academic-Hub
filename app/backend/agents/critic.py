@@ -40,7 +40,7 @@ class CriticEdgeCritique(BaseModel):
 class CriticTopicCritique(BaseModel):
     topic_id: str = Field(description="ID-ul tematicii criticate/corectate")
     suggested_title: Optional[str] = Field(default=None, description="Titlu corectat după bibliografie")
-    suggested_summary: Optional[str] = Field(default=None, description="Descriere corectată/completată după bibliografie")
+    suggested_summary: Optional[str] = Field(default=None, description="Descriere corectată/completată după bibliografie (poate folosi formatare Markdown)")
     sources: List[str] = Field(default_factory=list, description="Referințe bibliografice")
     critique_note: str = Field(default="", description="Observația critică")
 
@@ -54,7 +54,7 @@ class CriticReconsiderResult(BaseModel):
 class TargetedTopicUpdate(BaseModel):
     topic_id: str = Field(description="ID-ul exact al tematicii vizate de instrucțiune")
     new_title: Optional[str] = Field(default=None, description="Noul titlu dacă utilizatorul a cerut redenumire sau titlu mai clar")
-    new_summary: Optional[str] = Field(default=None, description="Noua descriere academică detaliată, completă și clară dacă s-a cerut detaliere/clarificare")
+    new_summary: Optional[str] = Field(default=None, description="Noua descriere academică detaliată, completă și clară dacă s-a cerut detaliere/clarificare (poate folosi formatare Markdown)")
     rationale: str = Field(default="", description="Motivația modificării punctuale")
 
 
@@ -68,7 +68,7 @@ class TargetedEdgeAction(BaseModel):
 class TargetedConcept(BaseModel):
     parent_id: str = Field(description="ID tematică părinte")
     title: str = Field(description="Titlul noului micro-concept")
-    summary: str = Field(description="Descrierea conceptului")
+    summary: str = Field(description="Descrierea conceptului (poate folosi formatare Markdown)")
 
 
 class CriticDirectiveResponse(BaseModel):
@@ -88,61 +88,68 @@ Pentru fiecare muchie evaluată (src -> dst, adică 'src este precondiție pentr
 4. Dacă este o dependență directă și esențială în curricula academică, dă 'accept'.
 5. Dacă există argumente contradictorii puternice, dă 'contest'.
 Menționează clar motivele și trimiterile bibliografice. Fii riguros!
+Când generezi sau actualizezi descrieri de tematici (`suggested_summary`, `new_summary`, `summary`), poți folosi formatare Markdown (**bold**, *italic*, `cod inline`, liste `-` / `1.`, `==evidențiere==`, subtitluri) pentru claritate.
 """
 
 
 class CriticAgent(BaseAgent):
     def __init__(self, store: GraphStore, llm: BaseLLM):
         super().__init__("critic", store, llm)
+        self.busy = False
 
     async def run(self, stop_event: asyncio.Event):
         self.is_running = True
+        self.busy = False
         logger.info("CriticAgent pornit.")
 
-        while not stop_event.is_set():
-            # 1. Consumă mesaje
-            while not self.inbox.empty():
-                try:
-                    msg = self.inbox.get_nowait()
-                    await self.handle_message(msg)
-                except asyncio.QueueEmpty:
-                    break
-
-            # 2. Găsește muchii de tematici în starea 'proposed'
-            proposed_edges = [
-                e for e in self.store.edges("topic")
-                if e["status"] == "proposed" and e["id"] not in self.store.progress["reviewed"]
-            ]
-
-            if proposed_edges:
-                # În funcție de ritm, filtrăm sau luăm loturi
-                if self.pace_level in ("fast", "triage"):
-                    # Verificăm doar cele cu încredere mai mică
-                    cutoff = 0.7 if self.pace_level == "fast" else 0.5
-                    eval_batch = [e for e in proposed_edges if e.get("confidence", 1.0) <= cutoff][:8]
-                    # Celelalte le auto-acceptăm rapid pentru a respecta bugetul de timp
-                    auto_accept = [e for e in proposed_edges if e.get("confidence", 1.0) > cutoff][:16]
-                    for ae in auto_accept:
-                        self.store.set_edge_status(ae["id"], "accepted", author="critic", text="Auto-acceptat pe baza încrederii ridicate (mod ritm rapid)")
-                        self.store.mark("reviewed", ae["id"])
-                else:
-                    eval_batch = proposed_edges[:6]
-
-                if eval_batch:
+        try:
+            while not stop_event.is_set():
+                # 1. Consumă mesaje
+                while not self.inbox.empty():
                     try:
-                        await self._critique_batch(eval_batch)
-                        self.store.mark("reviewed", [e["id"] for e in eval_batch])
+                        msg = self.inbox.get_nowait()
+                        await self.handle_message(msg)
+                    except asyncio.QueueEmpty:
+                        break
+
+                # 2. Găsește muchii de tematici în starea 'proposed'
+                proposed_edges = [
+                    e for e in self.store.edges("topic")
+                    if e["status"] == "proposed" and e["id"] not in self.store.progress["reviewed"]
+                ]
+
+                if proposed_edges:
+                    self.busy = True
+                    try:
+                        # În funcție de ritm, filtrăm sau luăm loturi
+                        if self.pace_level in ("fast", "triage"):
+                            cutoff = 0.7 if self.pace_level == "fast" else 0.5
+                            eval_batch = [e for e in proposed_edges if e.get("confidence", 1.0) <= cutoff][:8]
+                            auto_accept = [e for e in proposed_edges if e.get("confidence", 1.0) > cutoff][:16]
+                            for ae in auto_accept:
+                                self.store.set_edge_status(ae["id"], "accepted", author="critic", text="Auto-acceptat pe baza încrederii ridicate (mod ritm rapid)")
+                                self.store.mark("reviewed", ae["id"])
+                        else:
+                            eval_batch = proposed_edges[:6]
+
+                        if eval_batch:
+                            await self._critique_batch(eval_batch)
+                            self.store.mark("reviewed", [e["id"] for e in eval_batch])
                     except Exception as e:
                         logger.error("Eroare la evaluarea critică a lotului: %s", e)
                         self.send_message("all", "agent_error", f"Eroare critic: {str(e)}")
+                    finally:
+                        self.busy = False
 
-            if not proposed_edges:
-                await asyncio.sleep(0.5)
-            else:
-                await asyncio.sleep(0.05)
-
-        self.is_running = False
-        logger.info("CriticAgent oprit.")
+                if not proposed_edges:
+                    self.busy = False
+                    await asyncio.sleep(0.5)
+                else:
+                    await asyncio.sleep(0.05)
+        finally:
+            self.busy = False
+            self.is_running = False
+            logger.info("CriticAgent oprit.")
 
     async def _critique_batch(self, batch: list[dict]):
         # Pregătim contextul muchiilor
@@ -174,10 +181,32 @@ class CriticAgent(BaseAgent):
                 if d and d.bibliography:
                     bib_references.extend(d.bibliography[:2])
 
+        # Culegem bibliografie, fișiere, cuprinsuri PDF și linkuri din disciplinele/tematicile asociate
+        batch_disc_ids = set()
+        batch_topic_ids = set()
+        for e in batch:
+            src_topic = self.store.topics.get(e["src"], {})
+            dst_topic = self.store.topics.get(e["dst"], {})
+            batch_topic_ids.update([e["src"], e["dst"]])
+            batch_disc_ids.update((src_topic.get("disciplines") or []) + (dst_topic.get("disciplines") or []))
+
+        resources_ctx = self.store.build_agents_resources_context(
+            batch_disc_ids,
+            batch_topic_ids,
+            include_file_excerpts=True,
+            max_total_chars=8000,
+        )
+
         prompt = "MUCHII DE EVALUAT:\n" + "\n\n".join(lines)
         if bib_references:
             unique_bib = list(dict.fromkeys(bib_references))[:10]
             prompt += "\n\nBIBLIOGRAFIE DISPONIBILĂ DIN FIȘELE DISCIPLINELOR:\n" + "\n".join(f"- {b}" for b in unique_bib)
+        if resources_ctx:
+            prompt += (
+                "\n\nFIȘIERE ATAȘATE (INCLUSIV EXTRAS/CUPRINS CĂRȚI PDF), LINKURI WEB ȘI OBSERVAȚII:\n"
+                "Folosește cuprinsurile cărților/PDF-urilor și resursele atașate pentru a deduce ordinea corectă și conexiunile dintre cursuri/activități/tematici.\n"
+                + resources_ctx
+            )
 
         prompt += "\n\nOferă un verdict bine documentat pentru fiecare muchie (accept, reject, reverse sau contest)."
         user_feedback = self.store.get_user_feedback_prompt()
@@ -188,7 +217,7 @@ class CriticAgent(BaseAgent):
 
         res: CritiqueResult = await self.llm.generate_structured(
             prompt=prompt,
-            system_instruction=CRITIC_SYSTEM_PROMPT,
+            system_instruction=CRITIC_SYSTEM_PROMPT + self.lang_instruction(),
             response_model=CritiqueResult,
             use_search=use_search,
             temperature=0.1,
@@ -211,7 +240,7 @@ class CriticAgent(BaseAgent):
                 self.send_message(
                     recipient="sequencer",
                     msg_type="critique",
-                    text=f"Criticul contestă muchia {eid}: {v.reason}",
+                    text=f"Critic contests edge {eid}: {v.reason}" if self.is_en else f"Criticul contestă muchia {eid}: {v.reason}",
                     payload={"edge_id": eid, "action": "reject", "reason": v.reason},
                 )
             elif v.action == "reverse":
@@ -219,7 +248,7 @@ class CriticAgent(BaseAgent):
                 self.send_message(
                     recipient="sequencer",
                     msg_type="critique",
-                    text=f"Criticul solicită inversarea muchiei {eid}: {v.reason}",
+                    text=f"Critic requests reversing edge {eid}: {v.reason}" if self.is_en else f"Criticul solicită inversarea muchiei {eid}: {v.reason}",
                     payload={"edge_id": eid, "action": "reverse", "reason": v.reason},
                 )
             elif v.action == "contest":
@@ -287,20 +316,28 @@ class CriticAgent(BaseAgent):
             "3. Citează explicit sursele bibliografice (titlu carte / autori / capitole) pentru fiecare verdict!"
         )
 
+        resources_ctx = self.store.build_agents_resources_context(
+            disc_ids,
+            target_ids,
+            include_file_excerpts=True,
+            max_total_chars=12000,
+        )
+
         user_feedback = self.store.get_user_feedback_prompt()
         if custom_instruction:
             user_feedback = f"\n\nINSTRUCȚIUNE PRIORITARĂ DE LA UTILIZATOR PENTRU ACEASTĂ EVALUARE:\n„{custom_instruction}”\n" + user_feedback
         user_prompt = (
             f"BIBLIOGRAFIA OFICIALĂ A DISCIPLINELOR:\n{bib_text}\n\n"
+            f"FIȘIERE ATAȘATE, CUPRINSURI PDF, LINKURI WEB ȘI RESURSE TEMATICI:\n{resources_ctx or 'Nicio resursă suplimentară.'}\n\n"
             f"TEMATICI DE PE ECRAN:\n{topics_text}\n\n"
             f"CONEXIUNI CURENTE:\n{edges_text}\n"
             f"{user_feedback}\n"
-            "Evaluează critic tematicile și conexiunile conform surselor bibliografice, tratatelor de specialitate și indicațiilor utilizatorului."
+            "Evaluează critic tematicile și conexiunile conform surselor bibliografice, cuprinsurilor cărților/fișierelor atașate, tratatelor de specialitate și indicațiilor utilizatorului."
         )
 
         res: CriticReconsiderResult = await self.llm.generate_structured(
             prompt=user_prompt,
-            system_instruction=sys_prompt,
+            system_instruction=sys_prompt + self.lang_instruction(),
             response_model=CriticReconsiderResult,
             use_search=True,
             temperature=0.1,
@@ -339,7 +376,11 @@ class CriticAgent(BaseAgent):
 
         self.send_message(
             "all", "critic_reconsider_done",
-            f"Criticul a evaluat {edges_reviewed} conexiuni și {topics_reviewed} tematici după surse bibliografice."
+            (
+                f"Critic reviewed {edges_reviewed} connections and {topics_reviewed} topics using bibliographic sources."
+                if self.is_en else
+                f"Criticul a evaluat {edges_reviewed} conexiuni și {topics_reviewed} tematici după surse bibliografice."
+            )
         )
         return {"edges_reviewed": edges_reviewed, "topics_reviewed": topics_reviewed, "summary": res.summary}
 
@@ -395,9 +436,17 @@ class CriticAgent(BaseAgent):
             "4. Răspunde utilizatorului în `agent_message` explicând exact ce ai ajustat."
         )
 
+        resources_ctx = self.store.build_agents_resources_context(
+            disc_ids,
+            [t["id"] for t in target_topics],
+            include_file_excerpts=True,
+            max_total_chars=8000,
+        )
+
         user_prompt = (
             f"INSTRUCȚIUNEA DIRECTĂ A UTILIZATORULUI:\n„{user_instruction}”\n\n"
             f"BIBLIOGRAFIE DISPONIBILĂ:\n{bib_text}\n\n"
+            f"FIȘIERE ATAȘATE, CUPRINSURI PDF, LINKURI WEB ȘI RESURSE:\n{resources_ctx or 'Nicio resursă suplimentară.'}\n\n"
             f"TEMATICI DE PE ECRAN:\n{topics_desc}\n\n"
             f"CONEXIUNI CURENTE:\n{edges_desc or 'Nicio muchie.'}\n\n"
             "Identifică elementele vizate și aplică punctual corecturile cerute de utilizator."
@@ -405,7 +454,7 @@ class CriticAgent(BaseAgent):
 
         res: CriticDirectiveResponse = await self.llm.generate_structured(
             prompt=user_prompt,
-            system_instruction=sys_prompt,
+            system_instruction=sys_prompt + self.lang_instruction(),
             response_model=CriticDirectiveResponse,
             temperature=0.1,
         )
@@ -460,7 +509,11 @@ class CriticAgent(BaseAgent):
                 if nid:
                     self.store.add_edge("topic", nc.parent_id, nid, "Concept nou derivat la cererea utilizatorului", 0.9, author="critic", status="accepted")
 
-        msg_text = res.agent_message or f"Criticul a procesat instrucțiunea: {len(updated_topics)} tematici actualizate punctual."
+        msg_text = res.agent_message or (
+            f"Critic processed instruction: {len(updated_topics)} topics updated."
+            if self.is_en else
+            f"Criticul a procesat instrucțiunea: {len(updated_topics)} tematici actualizate punctual."
+        )
         self.send_message("user", "critic_directive_done", msg_text)
 
         return {

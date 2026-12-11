@@ -16,6 +16,14 @@ if TYPE_CHECKING:
 logger = logging.getLogger("arbore.agent")
 
 
+def get_ui_language() -> str:
+    try:
+        from ..setari import load_settings
+        return "ro" if load_settings().get("language") == "ro" else "en"
+    except Exception:
+        return "en"
+
+
 class AgentBaza:
     """
     Clasa abstractă de bază pentru agenții din sistemul multi-agent academic.
@@ -32,6 +40,22 @@ class AgentBaza:
         self.time_remaining_min: float = 0.0
         self.is_running: bool = False
         self._current_task: asyncio.Task | None = None
+
+    @property
+    def is_en(self) -> bool:
+        return get_ui_language() != "ro"
+
+    def lang_instruction(self) -> str:
+        if self.is_en:
+            return (
+                "\n\nOUTPUT LANGUAGE REQUIREMENT: Write ALL generated topic titles, summaries, "
+                "explanations, rationales, and descriptions in clear academic ENGLISH "
+                "(translating source Romanian concepts accurately into English)."
+            )
+        return (
+            "\n\nCERINȚĂ LIMBĂ: Scrie TOATE titlurile, descrierile, justificările și explicațiile "
+            "generate în limba ROMÂNĂ academică."
+        )
 
     def set_pace(self, pace: dict):
         """Ajustează ritmul de lucru și timpul rămas conform planificării coordonatorului."""

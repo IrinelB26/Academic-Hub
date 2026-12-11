@@ -32,7 +32,8 @@ const AgentsPanel = {
     const toggleDrawer = () => {
       this.isDrawerOpen = !this.isDrawerOpen;
       drawer.classList.toggle('open', this.isDrawerOpen);
-      btnExpand.textContent = this.isDrawerOpen ? '▼ Ascunde' : '▲ Detalii';
+      const isEn = !window.I18N || window.I18N.lang === 'en';
+    btnExpand.textContent = this.isDrawerOpen ? (isEn ? '▼ Hide' : '▼ Ascunde') : (isEn ? '▲ Details' : '▲ Detalii');
     };
 
     btnExpand.addEventListener('click', toggleDrawer);
@@ -117,15 +118,17 @@ const AgentsPanel = {
 
   async handleStart(budget = null) {
     const min = budget !== null ? budget : parseFloat(document.getElementById('input-budget-min').value) || null;
+    const selectedIds = window.getSelectedDisciplineIds ? window.getSelectedDisciplineIds() : null;
     try {
-      await API.startAgents(min > 0 ? min : null);
+      await API.startAgents(min > 0 ? min : null, selectedIds);
       // Deschidem automat panoul de detalii pentru ca utilizatorul să vadă activitatea agenților
       const drawer = document.getElementById('agent-drawer');
       const btnExpand = document.getElementById('bar-btn-expand');
       if (drawer && !this.isDrawerOpen) {
         this.isDrawerOpen = true;
         drawer.classList.add('open');
-        if (btnExpand) btnExpand.textContent = '▼ Ascunde';
+        const isEn = !window.I18N || window.I18N.lang === 'en';
+      if (btnExpand) btnExpand.textContent = isEn ? '▼ Hide' : '▼ Ascunde';
       }
       this.refreshStatus();
     } catch (e) {
@@ -149,8 +152,9 @@ const AgentsPanel = {
   },
 
   async handleResume() {
+    const selectedIds = window.getSelectedDisciplineIds ? window.getSelectedDisciplineIds() : null;
     try {
-      await API.resumeAgents();
+      await API.resumeAgents(selectedIds);
       this.refreshStatus();
     } catch (e) {
       alert(`Eroare la reluare: ${e.message}`);
@@ -159,11 +163,13 @@ const AgentsPanel = {
 
   async handleReconsider(agentName, btnElement) {
     if (!window.treeMap) return;
+    const currentKind = window.treeMap.currentKind || 'topics';
+    const isDisciplineSequencer = (currentKind === 'disciplines' && agentName === 'sequencer');
     const scope = window.treeMap.getVisibleScope();
     const topicCount = (scope && scope.topic_ids) ? scope.topic_ids.length : 0;
     const discCount = (scope && scope.discipline_ids) ? scope.discipline_ids.length : 0;
 
-    if (topicCount === 0 && discCount === 0) {
+    if (!isDisciplineSequencer && topicCount === 0 && discCount === 0) {
       if (window.treeMap && window.treeMap.showToast) {
         window.treeMap.showToast('Selectați cel puțin o materie sau afișați tematici pe ecran.');
       } else {
@@ -205,7 +211,8 @@ const AgentsPanel = {
         agentName,
         scope.topic_ids,
         scope.discipline_ids,
-        this._reconsiderAbort.signal
+        this._reconsiderAbort.signal,
+        currentKind
       );
       if (res && res.status === 'ok') {
         const successMessages = {
@@ -308,6 +315,9 @@ const AgentsPanel = {
     if (confirm('Sigur doriți să resetați complet graful și munca agenților?')) {
       try {
         await API.resetAgents();
+        if (window.reloadExplorerTree) {
+          await window.reloadExplorerTree();
+        }
         this.refreshStatus();
         window.treeMap.loadKind(window.treeMap.currentKind);
       } catch (e) {
@@ -321,6 +331,10 @@ const AgentsPanel = {
       const status = await API.fetchAgentStatus();
       this.updateUI(status);
 
+      if (window.updateExplorerGeneratedState && Array.isArray(status.disciplines_with_topics)) {
+        window.updateExplorerGeneratedState(status.disciplines_with_topics);
+      }
+
       // Încărcăm ultimele mesaje
       const msgs = await API.fetchMessages(60);
       this.renderMessages(msgs);
@@ -332,12 +346,21 @@ const AgentsPanel = {
         if (newCount !== currentCount) {
           window.treeMap.loadKind('topics', true);
         }
+      } else if (window.treeMap && window.treeMap.currentKind === 'disciplines') {
+        const curDiscEdges = window.treeMap.graphData?.edges?.length || 0;
+        const newDiscEdges = status.counts?.discipline_edges || 0;
+        const curGenerated = (window.treeMap.graphData?.nodes || []).filter((n) => n.has_topics).length;
+        const newGenerated = status.counts?.extracted_disciplines || 0;
+        if (newDiscEdges !== curDiscEdges || newGenerated !== curGenerated) {
+          window.treeMap.loadKind('disciplines', true);
+        }
       }
 
-      // Păstrăm eticheta curată 'Tematici' conform cerințelor utilizatorului (fără număr)
+      // Păstrăm eticheta curată 'Topics' / 'Tematici' (fără număr)
       const btnTopics = document.getElementById('toggle-topics');
-      if (btnTopics && btnTopics.textContent !== 'Tematici') {
-        btnTopics.textContent = 'Tematici';
+      const topicsLabel = window.I18N ? window.I18N.t('kind.topics') : 'Topics';
+      if (btnTopics && btnTopics.textContent !== topicsLabel) {
+        btnTopics.textContent = topicsLabel;
       }
     } catch (e) {
       console.warn('Nu s-a putut prelua starea agenților:', e);
@@ -356,8 +379,13 @@ const AgentsPanel = {
     // 1. Pastila de stare
     const pill = document.getElementById('agent-status-pill');
     const text = document.getElementById('agent-status-text');
+    const isEn = !window.I18N || window.I18N.lang === 'en';
     pill.className = `status-pill ${isRunning ? 'running' : run.status === 'stopped' ? 'stopped' : 'idle'}`;
-    text.textContent = isRunning ? 'PORNIT' : run.status === 'stopped' ? 'PAUZĂ' : 'Inactiv';
+    text.textContent = isRunning
+      ? (isEn ? 'RUNNING' : 'PORNIT')
+      : run.status === 'stopped'
+        ? (isEn ? 'PAUSED' : 'PAUZĂ')
+        : (isEn ? 'Idle' : 'Inactiv');
 
     // 2. Butoane
     document.getElementById('bar-btn-start').style.display = !isRunning && run.status !== 'stopped' ? 'inline-flex' : 'none';
@@ -368,31 +396,44 @@ const AgentsPanel = {
     this.currentPace = pace.level || 'normal';
     const timerEl = document.getElementById('drawer-timer');
 
+    const isEnPace = !window.I18N || window.I18N.lang === 'en';
     if (pace.remaining_min && pace.remaining_min < 900) {
-      timerEl.textContent = `Timp rămas: ${pace.remaining_min.toFixed(1)} min`;
+      timerEl.textContent = isEnPace
+        ? `Remaining time: ${pace.remaining_min.toFixed(1)} min`
+        : `Timp rămas: ${pace.remaining_min.toFixed(1)} min`;
     } else {
-      timerEl.textContent = 'Timp rămas: Nelimitat';
+      timerEl.textContent = isEnPace ? 'Remaining time: Unlimited' : 'Timp rămas: Nelimitat';
     }
 
     // 4. Statistici bară
-    document.getElementById('stat-disc').textContent = `${counts.extracted_disciplines || 0} / ${counts.total_disciplines || 0}`;
+    const selDiscCount = counts.selected_disciplines || 0;
+    const selExtCount = counts.selected_extracted_disciplines || 0;
+    const shownDone = selDiscCount > 0 ? selExtCount : (counts.extracted_disciplines || 0);
+    const shownTarget = selDiscCount > 0 ? selDiscCount : (counts.total_disciplines || 0);
+    document.getElementById('stat-disc').textContent = `${shownDone} / ${shownTarget}`;
     document.getElementById('stat-topics').textContent = counts.total_topics || 0;
 
-    // 5. Bare de progres în sertar (fără cuvintele de început Extrase / Secvențiate / Revizuite)
-    const totalDisc = counts.total_disciplines || 1;
-    const extPct = Math.min(100, Math.round(((progress.extracted || []).length / totalDisc) * 100));
+    // 5. Bare de progres în sertar (raportate la materiile selectate pentru generare dacă există selecție)
+    const targetDisc = shownTarget || 1;
+    const extPct = shownTarget > 0 ? Math.min(100, Math.round((shownDone / targetDisc) * 100)) : 0;
     document.getElementById('progress-extractor').style.width = `${extPct}%`;
-    document.getElementById('card-extractor-status').textContent = `${(progress.extracted || []).length} / ${totalDisc} materii (${extPct}%)`;
+    document.getElementById('card-extractor-status').textContent = isEnPace
+      ? `${shownDone} / ${shownTarget} courses (${extPct}%)`
+      : `${shownDone} / ${shownTarget} materii (${extPct}%)`;
 
     const totalTopics = counts.total_topics || 1;
     const seqPct = Math.min(100, Math.round(((progress.sequenced || []).length / totalTopics) * 100));
     document.getElementById('progress-sequencer').style.width = `${seqPct}%`;
-    document.getElementById('card-sequencer-status').textContent = `${(progress.sequenced || []).length} / ${totalTopics} tematici`;
+    document.getElementById('card-sequencer-status').textContent = isEnPace
+      ? `${(progress.sequenced || []).length} / ${totalTopics} topics`
+      : `${(progress.sequenced || []).length} / ${totalTopics} tematici`;
 
     const proposedCount = counts.topic_edges || 1;
     const revPct = Math.min(100, Math.round(((progress.reviewed || []).length / proposedCount) * 100));
     document.getElementById('progress-critic').style.width = `${revPct}%`;
-    document.getElementById('card-critic-status').textContent = `${(progress.reviewed || []).length} muchii verificate`;
+    document.getElementById('card-critic-status').textContent = isEnPace
+      ? `${(progress.reviewed || []).length} edges verified`
+      : `${(progress.reviewed || []).length} muchii verificate`;
   },
 
   renderMessages(messages) {

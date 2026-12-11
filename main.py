@@ -7,12 +7,23 @@ import time
 import webbrowser
 
 # Reconfigurare iesire consola pentru compatibilitate Windows cp1252 / UTF-8
-if hasattr(sys.stdout, "reconfigure"):
+# (sub pythonw.exe, sys.stdout / sys.stderr sunt None si trebuie redirectionate pentru uvicorn)
+if sys.stdout is None:
+    try:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+elif hasattr(sys.stdout, "reconfigure"):
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
-if hasattr(sys.stderr, "reconfigure"):
+if sys.stderr is None:
+    try:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+elif hasattr(sys.stderr, "reconfigure"):
     try:
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
@@ -83,11 +94,8 @@ class GeminiPanelManager:
 
     def _detect_theme(self) -> str:
         try:
-            settings_path = os.path.join(os.path.dirname(__file__), "data", "settings.json")
-            if os.path.exists(settings_path):
-                import json
-                with open(settings_path, "r", encoding="utf-8") as f:
-                    return json.load(f).get("theme", "dark")
+            from app.backend.setari import load_settings
+            return load_settings().get("theme", "dark")
         except Exception:
             pass
         return "dark"
@@ -333,7 +341,11 @@ class GeminiPanelManager:
 
             wv = WebView2()
             props = CoreWebView2CreationProperties()
-            profile_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "data", "gemini_profile"))
+            try:
+                from app.backend.setari import get_app_data_dir
+                profile_dir = str(get_app_data_dir() / "gemini_profile")
+            except Exception:
+                profile_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "data", "gemini_profile"))
             os.makedirs(profile_dir, exist_ok=True)
             props.UserDataFolder = profile_dir
             wv.CreationProperties = props
@@ -728,11 +740,8 @@ class WindowAPI:
 
             theme = "dark"
             try:
-                settings_path = os.path.join(os.path.dirname(__file__), "data", "settings.json")
-                if os.path.exists(settings_path):
-                    import json
-                    with open(settings_path, "r", encoding="utf-8") as f:
-                        theme = json.load(f).get("theme", "dark")
+                from app.backend.setari import load_settings
+                theme = load_settings().get("theme", "dark")
             except Exception:
                 pass
             bg_color = "#171717" if theme == "dark" else "#ffffff"
@@ -767,15 +776,11 @@ def try_open_native_window(url: str) -> bool:
         # Determinăm culoarea de fundal inițială din setările salvate pe disc
         bg_color = "#171717"
         try:
-            settings_path = os.path.join(os.path.dirname(__file__), "data", "settings.json")
-            if os.path.exists(settings_path):
-                import json
-                with open(settings_path, "r", encoding="utf-8") as f:
-                    s_data = json.load(f)
-                    if s_data.get("theme") == "light":
-                        bg_color = "#f8fafc"
-                    else:
-                        bg_color = "#171717"
+            from app.backend.setari import load_settings
+            if load_settings().get("theme") == "light":
+                bg_color = "#f8fafc"
+            else:
+                bg_color = "#171717"
         except Exception:
             pass
 
@@ -819,6 +824,17 @@ def try_open_native_window(url: str) -> bool:
         window.events.maximized += on_maximized
         window.events.restored += on_restored
 
+        def on_shown():
+            def _do_max():
+                try:
+                    window.maximize()
+                except Exception:
+                    pass
+                on_maximized()
+            threading.Timer(0.06, _do_max).start()
+
+        window.events.shown += on_shown
+
         # webview.start() este apel blocant pana cand utilizatorul inchide fereastra
         webview.start()
         print("[INFO] Fereastra pywebview a fost inchisa.")
@@ -836,7 +852,7 @@ def try_open_native_window(url: str) -> bool:
     for b_path in browsers:
         if os.path.exists(b_path):
             try:
-                subprocess.Popen([b_path, f"--app={url}", "--window-size=1400,900"])
+                subprocess.Popen([b_path, f"--app={url}", "--start-maximized"])
                 print(f"[INFO] Lansat in modul standalone: {b_path}")
                 return "browser_app"
             except Exception:
@@ -848,7 +864,40 @@ def try_open_native_window(url: str) -> bool:
     return "browser_default"
 
 
+def _ensure_project_venv_and_cwd():
+    """Asigura rularea din folderul proiectului si cu Python-ul din .venv cand este pornit din Explorer."""
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    os.chdir(base_dir)
+    if base_dir not in sys.path:
+        sys.path.insert(0, base_dir)
+
+    if os.environ.get("_ARBORE_VENV_REEXEC") == "1":
+        return
+
+    is_windowless = os.path.basename(sys.executable).lower() == "pythonw.exe"
+    py_names = ["pythonw.exe", "python.exe"] if is_windowless else ["python.exe", "pythonw.exe"]
+    candidates = [
+        os.path.join(base_dir, ".venv", "Scripts", py_names[0]),
+        os.path.join(base_dir, ".venv", "Scripts", py_names[1]),
+        os.path.join(base_dir, "venv", "Scripts", py_names[0]),
+        os.path.join(base_dir, "venv", "Scripts", py_names[1]),
+        os.path.join(base_dir, ".venv", "bin", "python"),
+        os.path.join(base_dir, "venv", "bin", "python"),
+    ]
+    cur_exe = os.path.normcase(os.path.abspath(sys.executable))
+    for venv_py in candidates:
+        if os.path.isfile(venv_py) and os.path.normcase(os.path.abspath(venv_py)) != cur_exe:
+            env = os.environ.copy()
+            env["_ARBORE_VENV_REEXEC"] = "1"
+            kwargs = {"cwd": base_dir, "env": env}
+            if is_windowless and sys.platform == "win32":
+                kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+            code = subprocess.call([venv_py, os.path.abspath(__file__), *sys.argv[1:]], **kwargs)
+            sys.exit(code)
+
+
 if __name__ == "__main__":
+    _ensure_project_venv_and_cwd()
     port = find_available_port(8000)
     url = f"http://{HOST}:{port}"
 

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ro" data-theme="dark" class="dark-mode">
+<html lang="en" data-theme="dark" class="dark-mode">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Arbore Tematici Academice - HOI4 Style</title>
+  <title>Academic Topic Tree - HOI4 Style</title>
   <script>
     (function() {
       try {
@@ -18,8 +18,8 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/tokens.css?v=54">
+  <link rel="stylesheet" href="css/app.css?v=54">
 </head>
 <body class="dark-mode">
 
@@ -27,7 +27,7 @@
   <header id="topbar">
     <!-- Căutare și Acțiuni de Control -->
     <div class="nav-actions">
-      <button id="btn-toggle-sidebar" class="sidebar-toggle-btn" title="Explorator ani, semestre și materii" type="button">
+      <button id="btn-toggle-sidebar" class="sidebar-toggle-btn" data-i18n-title="topbar.sidebar.title" title="Years, semesters & courses explorer" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
           <line x1="9" y1="3" x2="9" y2="21"></line>
@@ -39,38 +39,44 @@
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input id="search-input" class="search-input" type="text" placeholder="Caută" spellcheck="false">
+        <input id="search-input" class="search-input" type="text" data-i18n-placeholder="topbar.search.placeholder" placeholder="Search" spellcheck="false">
       </div>
 
-      <button id="btn-export-progress" class="cmd-btn" title="Descarcă starea și progresul într-un fișier text JSON">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-        Exportă
+      <button id="btn-add-map-note" class="cmd-btn" data-i18n-title="topbar.note.title" title="Add a Markdown note on the map">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+        <span data-i18n="topbar.note">Note</span>
       </button>
 
-      <button id="btn-import-progress" class="cmd-btn" title="Încarcă un fișier text cu progres salvat">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-        Importă
+      <button id="btn-add-map-group" class="cmd-btn" data-i18n-title="topbar.group.title" title="Draw a transparent grouping frame on the map">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 2"></rect></svg>
+        <span data-i18n="topbar.group">Group</span>
       </button>
-      <input type="file" id="input-import-file" accept=".json,.txt" style="display: none;">
 
-      <button id="btn-open-settings" class="cmd-btn" title="Setări chei API și modele">
+      <button id="btn-open-gantt" class="cmd-btn" data-i18n-title="topbar.gantt.title" title="Generate Gantt chart for the current canvas">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="15" y2="6"></line><line x1="7" y1="12" x2="21" y2="12"></line><line x1="5" y1="18" x2="17" y2="18"></line></svg>
+        <span data-i18n="topbar.gantt">Gantt</span>
+      </button>
+
+      <button id="btn-open-settings" class="cmd-btn" data-i18n-title="topbar.settings.title" title="API keys, models & app settings">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        Setări
+        <span data-i18n="topbar.settings">Settings</span>
       </button>
     </div>
 
-    <!-- Zonă de Tracțiune Fereastră (Drag & Double Click Maximize) -->
-    <div class="window-drag-region"></div>
+    <!-- Zonă de Tracțiune Fereastră (Drag & Double Click Maximize) + Titlu Canvas Centrat -->
+    <div class="window-drag-region">
+      <div id="active-canvas-title" class="active-canvas-title" style="display: none;"></div>
+    </div>
 
     <!-- Controale Fereastră Desktop (-, □, ✕) -->
     <div class="window-controls">
-      <button id="win-btn-minimize" class="win-btn" title="Minimizează" type="button">
+      <button id="win-btn-minimize" class="win-btn" data-i18n-title="win.minimize" title="Minimize" type="button">
         <svg width="10" height="10" viewBox="0 0 10 10"><rect y="4.5" width="10" height="1.2" fill="currentColor"/></svg>
       </button>
-      <button id="win-btn-maximize" class="win-btn" title="Maximizează / Restaurează" type="button">
+      <button id="win-btn-maximize" class="win-btn" data-i18n-title="win.maximize" title="Maximize / Restore" type="button">
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1" y="1" width="8" height="8" rx="0.5"/></svg>
       </button>
-      <button id="win-btn-close" class="win-btn close" title="Închide" type="button">
+      <button id="win-btn-close" class="win-btn close" data-i18n-title="win.close" title="Close" type="button">
         <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
       </button>
     </div>
@@ -79,17 +85,20 @@
   <!-- Sidebar Stânga: Discipline Extrase -->
   <aside id="explorer-sidebar" class="explorer-sidebar">
     <div class="explorer-sidebar-actions">
-      <button id="btn-open-pdf-folder" class="cmd-btn" title="Deschide în Windows Explorer folderul pentru fișele de disciplină PDF">
+      <button id="btn-open-pdf-folder" class="cmd-btn" data-i18n-title="sidebar.pdf_folder.title" title="Open the PDF syllabi folder in Explorer">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-        Fișe PDF
+        <span data-i18n="sidebar.pdf_folder">PDFs</span>
       </button>
-      <button id="btn-extract-pdf" class="cmd-btn" title="Extrage din fișele PDF">
+      <button id="btn-extract-pdf" class="cmd-btn" data-i18n-title="sidebar.extract_pdf.title" title="Extract text from PDF files">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-        Extrage Text
+        <span data-i18n="sidebar.extract_pdf">Extract Text</span>
+      </button>
+      <button id="btn-add-manual-curriculum" class="cmd-btn" data-i18n-title="sidebar.add_manual.title" title="Manually add courses, lectures, labs, seminars, homework or projects" data-i18n="sidebar.add_manual">
+        + Add
       </button>
     </div>
     <div class="explorer-sidebar-header">
-      <span class="explorer-sidebar-title">Discipline Extrase:</span>
+      <span class="explorer-sidebar-title" data-i18n="sidebar.title">Extracted Courses:</span>
     </div>
     <div id="explorer-tree" class="explorer-tree">
       <!-- Arbore populat dinamic din textul extras din PDF-uri -->
@@ -99,6 +108,8 @@
   <!-- Harta Interactivă (Zoom, Pan, Drag & Drop) -->
   <main id="map-viewport">
     <div id="map-world">
+      <!-- Strat HTML pentru chenarele transparente de grupare -->
+      <div id="map-groups-layer"></div>
       <!-- Strat SVG pentru muchiile ortogonale HOI4 și definiții grafice -->
       <svg id="edges-svg">
         <defs>
@@ -111,73 +122,147 @@
       </svg>
       <!-- Strat HTML pentru nodurile din arbore -->
       <div id="nodes-container"></div>
+      <!-- Strat HTML pentru notițele sticky de pe hartă -->
+      <div id="map-notes-layer"></div>
     </div>
   </main>
 
   <!-- Controale Zoom -->
   <div id="zoom-controls">
-    <button id="btn-zoom-in" class="zoom-btn" title="Mărește">+</button>
-    <button id="btn-zoom-out" class="zoom-btn" title="Micșorează">-</button>
-    <button id="btn-zoom-reset" class="zoom-btn" title="Resetare 100%">1:1</button>
-    <button id="btn-zoom-fit" class="zoom-btn" title="Încadrează în ecran">⛶</button>
+    <button id="btn-zoom-in" class="zoom-btn" data-i18n-title="zoom.in" title="Zoom in">+</button>
+    <button id="btn-zoom-out" class="zoom-btn" data-i18n-title="zoom.out" title="Zoom out">-</button>
+    <button id="btn-zoom-reset" class="zoom-btn" data-i18n-title="zoom.reset" title="Reset 100%">1:1</button>
+    <button id="btn-zoom-fit" class="zoom-btn" data-i18n-title="zoom.fit" title="Fit to screen">⛶</button>
   </div>
 
-  <!-- Toggle Glisant între Discipline și Tematici (Dreapta Jos) -->
+  <!-- Toggle Glisant Global / Canvas (Dreapta Jos, deasupra toggle-ului de hărți) -->
+  <div id="scope-toggle-container" class="tree-toggle-container scope-toggle-container" data-active="global">
+    <div class="toggle-slider-pill"></div>
+    <button id="toggle-scope-global" class="tree-toggle-btn active" data-scope="global" type="button" data-i18n="scope.global">Global</button>
+    <button id="toggle-scope-canvas" class="tree-toggle-btn" data-scope="canvas" type="button" data-i18n="scope.canvas">Canvas</button>
+  </div>
+
+  <!-- Meniu Centrat Canvasuri -->
+  <div id="canvas-dropdown-menu" class="canvas-dropdown-menu">
+    <div class="canvas-create-box">
+      <input id="canvas-new-name" class="form-input canvas-new-name-input" type="text" data-i18n-placeholder="canvas.new.placeholder" placeholder="New canvas name..." maxlength="60">
+      <select id="canvas-new-kind" class="form-input canvas-new-kind-select">
+        <option value="disciplines" data-i18n="kind.disciplines">Courses</option>
+        <option value="courses" data-i18n="kind.courses">Activities</option>
+        <option value="topics" data-i18n="kind.topics">Topics</option>
+      </select>
+      <button id="btn-create-canvas" type="button" class="cmd-btn primary" data-i18n="canvas.create">Create</button>
+    </div>
+    <div class="canvas-list-title" data-i18n="canvas.saved_list">Saved canvases</div>
+    <div id="canvas-saved-list" class="canvas-saved-list"></div>
+  </div>
+
+  <!-- Toggle Glisant între Discipline, Cursuri și Tematici (Dreapta Jos) -->
   <div id="tree-toggle-container" class="tree-toggle-container" data-active="disciplines">
     <div class="toggle-slider-pill"></div>
-    <button id="toggle-disciplines" class="tree-toggle-btn active" data-kind="disciplines" type="button">Discipline</button>
-    <button id="toggle-topics" class="tree-toggle-btn" data-kind="topics" type="button">Tematici</button>
+    <button id="toggle-disciplines" class="tree-toggle-btn active" data-kind="disciplines" type="button" data-i18n="kind.disciplines">Courses</button>
+    <button id="toggle-courses" class="tree-toggle-btn" data-kind="courses" type="button" data-i18n="kind.courses">Activities</button>
+    <button id="toggle-topics" class="tree-toggle-btn" data-kind="topics" type="button" data-i18n="kind.topics">Topics</button>
   </div>
 
   <!-- Fereastră Centrată Detalii Disciplină / Tematică -->
   <aside id="inspector-panel">
+    <div id="inspector-banner-wrap" class="inspector-banner-wrap" style="display: none;"></div>
     <div class="inspector-top">
       <div class="inspector-header-row">
-        <div class="panel-title" id="inspector-title">Detalii</div>
-        <button class="panel-close-btn" id="inspector-close" title="Închide">✕</button>
+        <div class="panel-title" id="inspector-title" data-i18n="inspector.title">Details</div>
+        <button class="panel-close-btn" id="inspector-close" data-i18n-title="win.close" title="Close">✕</button>
       </div>
-      <div class="inspector-tags" id="inspector-tags"></div>
+      <div class="inspector-pdf-actions" id="inspector-pdf-actions"></div>
+      <div class="inspector-tabs-bar" id="inspector-tabs-bar"></div>
     </div>
-    <div class="inspector-description" id="inspector-body"></div>
+    <div class="inspector-description" id="inspector-body">
+      <div class="inspector-tab-pane active" id="inspector-tab-general" data-tab-pane="general">
+        <div id="inspector-general-desc"></div>
+        <div class="inspector-tags-section" id="inspector-tags-section">
+          <div class="inspector-tags-header">
+            <div class="inspector-section-title" data-i18n="inspector.tags">Tags</div>
+            <div class="inspector-tags-actions">
+              <button type="button" class="inspector-tag-action-btn" id="btn-inspector-add-cat" data-i18n-title="inspector.add_tag_cat.title" title="Create tag category with subtitle" data-i18n="inspector.add_cat">+ Category</button>
+            </div>
+          </div>
+          <div class="inspector-tags" id="inspector-tags"></div>
+          <div class="inspector-tag-categories" id="inspector-tag-categories"></div>
+          <div class="inspector-tag-forms" id="inspector-tag-forms"></div>
+        </div>
+        <div class="inspector-apps-section" id="inspector-apps-section">
+          <div class="inspector-tags-header">
+            <div class="inspector-section-title" data-i18n="inspector.software">Software</div>
+            <div class="inspector-tags-actions">
+              <button type="button" class="inspector-tag-action-btn" id="btn-inspector-add-app-cat" data-i18n-title="inspector.add_app_cat.title" title="Create software category with subtitle" data-i18n="inspector.add_cat">+ Category</button>
+            </div>
+          </div>
+          <div class="inspector-tags inspector-apps-list" id="inspector-apps"></div>
+          <div class="inspector-tag-categories" id="inspector-app-categories"></div>
+          <div class="inspector-tag-forms" id="inspector-app-forms"></div>
+        </div>
+        <div class="inspector-hardware-section" id="inspector-hardware-section">
+          <div class="inspector-tags-header">
+            <div class="inspector-section-title" data-i18n="inspector.hardware">Hardware</div>
+            <div class="inspector-tags-actions">
+              <button type="button" class="inspector-tag-action-btn" id="btn-inspector-add-hw-cat" data-i18n-title="inspector.add_hw_cat.title" title="Create hardware category with subtitle" data-i18n="inspector.add_cat">+ Category</button>
+            </div>
+          </div>
+          <div class="inspector-tags inspector-hardware-list" id="inspector-hardware"></div>
+          <div class="inspector-tag-categories" id="inspector-hardware-categories"></div>
+          <div class="inspector-tag-forms" id="inspector-hardware-forms"></div>
+        </div>
+        <div class="inspector-notes-section" id="inspector-user-notes-section" style="display: none;"></div>
+      </div>
+      <div id="inspector-extra-panes"></div>
+    </div>
+    <div class="insp-resize-edge insp-edge-r" data-dir="right"></div>
+    <div class="insp-resize-edge insp-edge-l" data-dir="left"></div>
+    <div class="insp-resize-edge insp-edge-b" data-dir="bottom"></div>
+    <div class="insp-resize-edge insp-edge-t" data-dir="top"></div>
+    <div class="insp-resize-corner insp-corner-br" data-dir="bottom-right"></div>
+    <div class="insp-resize-corner insp-corner-bl" data-dir="bottom-left"></div>
+    <div class="insp-resize-corner insp-corner-tr" data-dir="top-right"></div>
+    <div class="insp-resize-corner insp-corner-tl" data-dir="top-left"></div>
   </aside>
 
   <!-- Bara Flotantă de Stare a Agenților -->
   <div id="agent-bar">
     <div id="agent-status-pill" class="status-pill idle">
       <div class="status-dot"></div>
-      <span id="agent-status-text">Inactiv</span>
+      <span id="agent-status-text" data-i18n="agent.status.idle">Idle</span>
     </div>
 
     <div class="agent-bar-stats">
-      <span>Discipline: <strong id="stat-disc">0 / 0</strong></span>
-      <span>Tematici: <strong id="stat-topics">0</strong></span>
+      <span><span data-i18n="agent.stat.disciplines">Courses:</span> <strong id="stat-disc">0 / 0</strong></span>
+      <span><span data-i18n="agent.stat.topics">Topics:</span> <strong id="stat-topics">0</strong></span>
     </div>
 
     <div style="display: flex; gap: 8px; align-items: center;">
-      <button id="bar-btn-start" class="cmd-btn primary">Start</button>
+      <button id="bar-btn-start" class="cmd-btn primary" data-i18n="agent.start">Start</button>
       
       <!-- 3 Butoane Reload Reconsiderare Agenți AI (Extractor, Secvențiator, Critic) -->
       <div class="agent-reconsider-group">
-        <button id="btn-reconsider-extractor" class="agent-reload-btn btn-reload-extractor" type="button" title="Extractor">
+        <button id="btn-reconsider-extractor" class="agent-reload-btn btn-reload-extractor" type="button" data-i18n-title="agent.extractor" title="Extractor">
           <svg class="reload-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
           </svg>
         </button>
-        <button id="btn-reconsider-sequencer" class="agent-reload-btn btn-reload-sequencer" type="button" title="Secvențiator">
+        <button id="btn-reconsider-sequencer" class="agent-reload-btn btn-reload-sequencer" type="button" data-i18n-title="agent.sequencer" title="Sequencer">
           <svg class="reload-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
           </svg>
         </button>
-        <button id="btn-reconsider-critic" class="agent-reload-btn btn-reload-critic" type="button" title="Critic">
+        <button id="btn-reconsider-critic" class="agent-reload-btn btn-reload-critic" type="button" data-i18n-title="agent.critic" title="Critic">
           <svg class="reload-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
           </svg>
         </button>
       </div>
 
-      <button id="bar-btn-resume" class="cmd-btn" style="display:none;">Continuă</button>
-      <button id="bar-btn-stop" class="cmd-btn" style="display:none;">Stop</button>
-      <button id="bar-btn-expand" class="cmd-btn" title="Deschide panoul de comandă">▲ Detalii</button>
+      <button id="bar-btn-resume" class="cmd-btn" style="display:none;" data-i18n="agent.resume">Resume</button>
+      <button id="bar-btn-stop" class="cmd-btn" style="display:none;" data-i18n="agent.stop">Stop</button>
+      <button id="bar-btn-expand" class="cmd-btn" data-i18n-title="agent.details.title" title="Open command center" data-i18n="agent.details">▲ Details</button>
     </div>
   </div>
 
@@ -185,12 +270,12 @@
   <section id="agent-drawer">
     <div class="drawer-header">
       <div class="drawer-header-left">
-        <span class="panel-title">Centru de Comandă</span>
-        <span id="drawer-timer" class="drawer-timer-pill">Timp rămas: Nelimitat</span>
+        <span class="panel-title" data-i18n="drawer.title">Command Center</span>
+        <span id="drawer-timer" class="drawer-timer-pill" data-i18n="drawer.timer.unlimited">Remaining time: Unlimited</span>
       </div>
       <button id="drawer-close-btn" class="drawer-close-pill" type="button">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-        Închide
+        <span data-i18n="drawer.close">Close</span>
       </button>
     </div>
 
@@ -198,38 +283,38 @@
       <!-- Stânga: Progres Agenți & Setare Buget de Timp -->
       <div class="agents-grid">
         <div class="form-group" style="margin-bottom: 4px;">
-          <label class="form-label">Buget de timp (minute, 0 = nelimitat)</label>
+          <label class="form-label" data-i18n="drawer.budget.label">Time budget (minutes, 0 = unlimited)</label>
           <div class="budget-controls-row">
             <input id="input-budget-min" class="form-input budget-input" type="number" min="0" max="300" value="0">
-            <button id="btn-apply-budget" class="cmd-btn">Setează</button>
-            <button id="btn-reset-agents" class="cmd-btn danger-btn" title="Resetează complet graful">Resetare</button>
+            <button id="btn-apply-budget" class="cmd-btn" data-i18n="drawer.budget.set">Set</button>
+            <button id="btn-reset-agents" class="cmd-btn danger-btn" data-i18n-title="drawer.budget.reset.title" title="Completely reset the graph" data-i18n="drawer.budget.reset">Reset</button>
           </div>
         </div>
 
         <!-- Card Agent 1: Extractor -->
         <div class="agent-card">
           <div class="agent-card-header">
-            <div class="agent-card-title">1. Extractor Tematici</div>
+            <div class="agent-card-title" data-i18n="drawer.card.extractor">1. Topic Extractor</div>
           </div>
-          <div class="agent-card-status" id="card-extractor-status">0 / 0 materii (0%)</div>
+          <div class="agent-card-status" id="card-extractor-status" data-i18n="drawer.card.extractor.status">0 / 0 courses (0%)</div>
           <div class="progress-track"><div id="progress-extractor" class="progress-fill"></div></div>
         </div>
 
         <!-- Card Agent 2: Secvențiator -->
         <div class="agent-card">
           <div class="agent-card-header">
-            <div class="agent-card-title">2. Secvențiator Precondiții</div>
+            <div class="agent-card-title" data-i18n="drawer.card.sequencer">2. Prerequisite Sequencer</div>
           </div>
-          <div class="agent-card-status" id="card-sequencer-status">0 / 0 tematici</div>
+          <div class="agent-card-status" id="card-sequencer-status" data-i18n="drawer.card.sequencer.status">0 / 0 topics</div>
           <div class="progress-track"><div id="progress-sequencer" class="progress-fill"></div></div>
         </div>
 
         <!-- Card Agent 3: Critic & Research -->
         <div class="agent-card">
           <div class="agent-card-header">
-            <div class="agent-card-title">3. Critic Bibliografic</div>
+            <div class="agent-card-title" data-i18n="drawer.card.critic">3. Bibliographic Critic</div>
           </div>
-          <div class="agent-card-status" id="card-critic-status">0 muchii verificate</div>
+          <div class="agent-card-status" id="card-critic-status" data-i18n="drawer.card.critic.status">0 edges verified</div>
           <div class="progress-track"><div id="progress-critic" class="progress-fill"></div></div>
         </div>
       </div>
@@ -238,19 +323,20 @@
       <div class="chat-column">
         <div class="chat-feed" id="agent-chat-feed">
           <div class="chat-bubble">
-            <div class="chat-meta">SISTEM · Inițializare</div>
-            <div class="chat-text">Sistemul multi-agent este pregătit. Agenții vor colabora în paralel pe baza tablei comune.</div>
+            <div class="chat-meta" data-i18n="drawer.chat.init_meta">SYSTEM · Initialization</div>
+            <div class="chat-text" data-i18n="drawer.chat.init_text">Multi-agent system is ready. Agents will collaborate in parallel on the shared board.</div>
           </div>
         </div>
         <form id="agent-chat-form" class="chat-prompt-box" autocomplete="off">
           <textarea
             id="agent-chat-input"
             class="chat-prompt-textarea"
-            placeholder="Corectează Agenții"
+            data-i18n-placeholder="drawer.chat.placeholder"
+            placeholder="Correct Agents"
             rows="1"
           ></textarea>
           <div class="chat-prompt-toolbar">
-            <button id="agent-chat-send" class="cmd-btn primary chat-send-btn" type="submit">Trimite</button>
+            <button id="agent-chat-send" class="cmd-btn primary chat-send-btn" type="submit" data-i18n="drawer.chat.send">Send</button>
           </div>
         </form>
       </div>
@@ -261,46 +347,94 @@
   <div id="settings-modal" class="modal-overlay">
     <div class="modal-window">
       <div class="modal-header">
-        <div class="panel-title">Setări</div>
+        <div class="panel-title" data-i18n="settings.title">Settings</div>
         <button id="settings-close-btn" class="panel-close-btn">✕</button>
       </div>
       <div class="modal-body">
-        <!-- Toggle Temă: Light Mode / Dark Mode (rotunjit ca Discipline / Tematici) -->
-        <div class="theme-setting-row">
-          <span class="form-label" style="margin: 0;">Temă</span>
-          <div id="theme-toggle-group" class="theme-toggle-group" data-theme="light">
-            <div class="theme-slider-pill"></div>
-            <button type="button" class="theme-toggle-btn active" data-theme-val="light">Light Mode</button>
-            <button type="button" class="theme-toggle-btn" data-theme-val="dark">Dark Mode</button>
+        <!-- Tab-uri Categorii Setări -->
+        <div class="settings-tabs settings-cat-tabs" style="margin-bottom: 14px;">
+          <button type="button" class="settings-tab-btn settings-cat-btn active" data-settings-cat="general" data-i18n="settings.tab.general">General</button>
+          <button type="button" class="settings-tab-btn settings-cat-btn" data-settings-cat="agents" data-i18n="settings.agents">Agents</button>
+          <button type="button" class="settings-tab-btn settings-cat-btn" data-settings-cat="software" data-i18n="settings.software">Software</button>
+          <button type="button" class="settings-tab-btn settings-cat-btn" data-settings-cat="hardware" data-i18n="settings.hardware">Hardware</button>
+          <button type="button" class="settings-tab-btn settings-cat-btn" data-settings-cat="shortcuts" data-i18n="settings.shortcuts">Shortcuts</button>
+        </div>
+
+        <!-- Categorie 1: General (Limbă, Temă, Locație date, Aliniere chenare) -->
+        <div id="settings-cat-general" class="settings-tab-pane settings-cat-pane active">
+          <!-- 1. Limbă -->
+          <div class="theme-setting-row">
+            <span class="form-label" style="margin: 0;" data-i18n="settings.language">Language</span>
+            <div id="lang-toggle-group" class="theme-toggle-group lang-toggle-group" data-lang="en">
+              <div class="theme-slider-pill"></div>
+              <button type="button" class="theme-toggle-btn lang-toggle-btn active" data-lang-val="en" data-i18n="settings.lang.en">English</button>
+              <button type="button" class="theme-toggle-btn lang-toggle-btn" data-lang-val="ro" data-i18n="settings.lang.ro">Română</button>
+            </div>
+          </div>
+
+          <hr class="settings-divider">
+
+          <!-- 2. Temă -->
+          <div class="theme-setting-row">
+            <span class="form-label" style="margin: 0;" data-i18n="settings.theme">Theme</span>
+            <div id="theme-toggle-group" class="theme-toggle-group" data-theme="light">
+              <div class="theme-slider-pill"></div>
+              <button type="button" class="theme-toggle-btn active" data-theme-val="light" data-i18n="settings.theme.light">Light Mode</button>
+              <button type="button" class="theme-toggle-btn" data-theme-val="dark" data-i18n="settings.theme.dark">Dark Mode</button>
+            </div>
+          </div>
+
+          <hr class="settings-divider">
+
+          <!-- 3. Locație date -->
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="setting-data-dir" data-i18n="settings.data_dir">App data location (PDFs, texts, course files, state)</label>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <input id="setting-data-dir" class="form-input" type="text" placeholder="C:\Users\...\Desktop\arbori_academici" style="flex: 1;">
+              <button id="btn-browse-data-dir" class="cmd-btn" type="button" data-i18n-title="settings.browse.title" title="Choose folder in Explorer" data-i18n="settings.browse">Browse</button>
+              <button id="btn-open-data-dir" class="cmd-btn" type="button" data-i18n-title="settings.open.title" title="Open data folder in Explorer" data-i18n="settings.open">Open</button>
+            </div>
+          </div>
+
+          <hr class="settings-divider">
+
+          <!-- 4. Aliniere chenare -->
+          <div class="theme-setting-row">
+            <label class="form-label" for="setting-snap-grid" style="margin: 0; cursor: pointer;" data-i18n="settings.snap_grid">Snap frames to grid when moving</label>
+            <input type="checkbox" id="setting-snap-grid" class="inspector-snap-checkbox" style="width: 16px; height: 16px; cursor: pointer;">
           </div>
         </div>
 
-        <div class="settings-tabs">
-          <button type="button" class="settings-tab-btn active" data-tab="extractor">Extractor</button>
-          <button type="button" class="settings-tab-btn" data-tab="sequencer">Secvențiator</button>
-          <button type="button" class="settings-tab-btn" data-tab="critic">Critic</button>
-        </div>
+        <!-- Categorie 2: Agenți -->
+        <div id="settings-cat-agents" class="settings-tab-pane settings-cat-pane">
+          <div class="settings-tabs">
+            <button type="button" class="settings-tab-btn agent-subtab-btn active" data-tab="extractor" data-i18n="agent.extractor">Extractor</button>
+            <button type="button" class="settings-tab-btn agent-subtab-btn" data-tab="sequencer" data-i18n="agent.sequencer">Sequencer</button>
+            <button type="button" class="settings-tab-btn agent-subtab-btn" data-tab="critic" data-i18n="agent.critic">Critic</button>
+          </div>
 
         <!-- Tab Extractor -->
         <div id="tab-extractor" class="settings-tab-pane active">
           <div class="form-group">
-            <label class="form-label" for="key-extractor">Cheie API</label>
+            <label class="form-label" for="key-extractor" data-i18n="settings.api_key">API Key</label>
             <div style="display: flex; gap: 8px;">
               <input id="key-extractor" class="form-input" type="password" placeholder="AIzaSy..." style="flex:1;">
-              <button id="test-key-extractor" class="cmd-btn" type="button">Testează</button>
+              <button id="test-key-extractor" class="cmd-btn" type="button" data-i18n="settings.test">Test</button>
             </div>
             <span id="test-result-extractor" style="font-size: 11px;"></span>
           </div>
           <div class="form-group">
-            <label class="form-label" for="model-extractor">Model</label>
+            <label class="form-label" for="model-extractor" data-i18n="settings.model">Model</label>
             <div class="model-level-group">
               <div class="model-combobox" data-agent="extractor">
                 <input id="model-extractor" class="form-input model-attached-input" type="text" value="gemini-4-argon" autocomplete="off" spellcheck="false">
-                <button type="button" class="combo-chevron-btn" tabindex="-1" aria-label="Sugestii model">
+                <button type="button" class="combo-chevron-btn" tabindex="-1" data-i18n-title="settings.model.suggestions" aria-label="Model suggestions">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
                 <div class="custom-dropdown-menu model-dropdown-menu">
                   <div class="custom-dropdown-item" data-value="gemini-4-argon">gemini-4-argon</div>
+                  <div class="custom-dropdown-item" data-value="gemini-4-neon">gemini-4-neon</div>
+                  <div class="custom-dropdown-item" data-value="gemini-4-carbon">gemini-4-carbon</div>
                   <div class="custom-dropdown-item" data-value="gemini-3.8-flash">gemini-3.8-flash</div>
                   <div class="custom-dropdown-item" data-value="gemini-3.1-pro">gemini-3.1-pro</div>
                   <div class="custom-dropdown-item" data-value="gemini-3.0-flash">gemini-3.0-flash</div>
@@ -310,7 +444,7 @@
               </div>
               <div class="level-dropdown" data-agent="extractor">
                 <input type="hidden" id="level-extractor" value="medium">
-                <button type="button" class="form-input level-attached-select" aria-label="Nivel de utilizare Extractor">
+                <button type="button" class="form-input level-attached-select" aria-label="Extractor usage level">
                   <span class="level-selected-label" id="level-label-extractor">medium</span>
                   <svg class="level-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
@@ -327,23 +461,25 @@
         <!-- Tab Secvențiator -->
         <div id="tab-sequencer" class="settings-tab-pane">
           <div class="form-group">
-            <label class="form-label" for="key-sequencer">Cheie API</label>
+            <label class="form-label" for="key-sequencer" data-i18n="settings.api_key">API Key</label>
             <div style="display: flex; gap: 8px;">
               <input id="key-sequencer" class="form-input" type="password" placeholder="AIzaSy..." style="flex:1;">
-              <button id="test-key-sequencer" class="cmd-btn" type="button">Testează</button>
+              <button id="test-key-sequencer" class="cmd-btn" type="button" data-i18n="settings.test">Test</button>
             </div>
             <span id="test-result-sequencer" style="font-size: 11px;"></span>
           </div>
           <div class="form-group">
-            <label class="form-label" for="model-sequencer">Model</label>
+            <label class="form-label" for="model-sequencer" data-i18n="settings.model">Model</label>
             <div class="model-level-group">
               <div class="model-combobox" data-agent="sequencer">
                 <input id="model-sequencer" class="form-input model-attached-input" type="text" value="gemini-4-argon" autocomplete="off" spellcheck="false">
-                <button type="button" class="combo-chevron-btn" tabindex="-1" aria-label="Sugestii model">
+                <button type="button" class="combo-chevron-btn" tabindex="-1" data-i18n-title="settings.model.suggestions" aria-label="Model suggestions">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
                 <div class="custom-dropdown-menu model-dropdown-menu">
                   <div class="custom-dropdown-item" data-value="gemini-4-argon">gemini-4-argon</div>
+                  <div class="custom-dropdown-item" data-value="gemini-4-neon">gemini-4-neon</div>
+                  <div class="custom-dropdown-item" data-value="gemini-4-carbon">gemini-4-carbon</div>
                   <div class="custom-dropdown-item" data-value="gemini-3.8-flash">gemini-3.8-flash</div>
                   <div class="custom-dropdown-item" data-value="gemini-3.1-pro">gemini-3.1-pro</div>
                   <div class="custom-dropdown-item" data-value="gemini-3.0-flash">gemini-3.0-flash</div>
@@ -353,7 +489,7 @@
               </div>
               <div class="level-dropdown" data-agent="sequencer">
                 <input type="hidden" id="level-sequencer" value="medium">
-                <button type="button" class="form-input level-attached-select" aria-label="Nivel de utilizare Secvențiator">
+                <button type="button" class="form-input level-attached-select" aria-label="Sequencer usage level">
                   <span class="level-selected-label" id="level-label-sequencer">medium</span>
                   <svg class="level-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
@@ -370,23 +506,25 @@
         <!-- Tab Critic -->
         <div id="tab-critic" class="settings-tab-pane">
           <div class="form-group">
-            <label class="form-label" for="key-critic">Cheie API</label>
+            <label class="form-label" for="key-critic" data-i18n="settings.api_key">API Key</label>
             <div style="display: flex; gap: 8px;">
               <input id="key-critic" class="form-input" type="password" placeholder="AIzaSy..." style="flex:1;">
-              <button id="test-key-critic" class="cmd-btn" type="button">Testează</button>
+              <button id="test-key-critic" class="cmd-btn" type="button" data-i18n="settings.test">Test</button>
             </div>
             <span id="test-result-critic" style="font-size: 11px;"></span>
           </div>
           <div class="form-group">
-            <label class="form-label" for="model-critic">Model</label>
+            <label class="form-label" for="model-critic" data-i18n="settings.model">Model</label>
             <div class="model-level-group">
               <div class="model-combobox" data-agent="critic">
-                <input id="model-critic" class="form-input model-attached-input" type="text" value="gemini-4-argon" autocomplete="off" spellcheck="false">
-                <button type="button" class="combo-chevron-btn" tabindex="-1" aria-label="Sugestii model">
+                <input id="model-critic" class="form-input model-attached-input" type="text" value="gemini-4-carbon" autocomplete="off" spellcheck="false">
+                <button type="button" class="combo-chevron-btn" tabindex="-1" data-i18n-title="settings.model.suggestions" aria-label="Model suggestions">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
                 <div class="custom-dropdown-menu model-dropdown-menu">
                   <div class="custom-dropdown-item" data-value="gemini-4-argon">gemini-4-argon</div>
+                  <div class="custom-dropdown-item" data-value="gemini-4-neon">gemini-4-neon</div>
+                  <div class="custom-dropdown-item" data-value="gemini-4-carbon">gemini-4-carbon</div>
                   <div class="custom-dropdown-item" data-value="gemini-3.8-flash">gemini-3.8-flash</div>
                   <div class="custom-dropdown-item" data-value="gemini-3.1-pro">gemini-3.1-pro</div>
                   <div class="custom-dropdown-item" data-value="gemini-3.0-flash">gemini-3.0-flash</div>
@@ -395,24 +533,255 @@
                 </div>
               </div>
               <div class="level-dropdown" data-agent="critic">
-                <input type="hidden" id="level-critic" value="medium">
-                <button type="button" class="form-input level-attached-select" aria-label="Nivel de utilizare Critic">
-                  <span class="level-selected-label" id="level-label-critic">medium</span>
+                <input type="hidden" id="level-critic" value="high">
+                <button type="button" class="form-input level-attached-select" aria-label="Critic usage level">
+                  <span class="level-selected-label" id="level-label-critic">high</span>
                   <svg class="level-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
                 <div class="custom-dropdown-menu level-dropdown-menu">
                   <div class="custom-dropdown-item" data-value="low">low</div>
-                  <div class="custom-dropdown-item active" data-value="medium">medium</div>
-                  <div class="custom-dropdown-item" data-value="high">high</div>
+                  <div class="custom-dropdown-item" data-value="medium">medium</div>
+                  <div class="custom-dropdown-item active" data-value="high">high</div>
                 </div>
               </div>
             </div>
           </div>
         </div>
+
+        </div><!-- end #settings-cat-agents -->
+
+        <!-- Categorie 3: Software -->
+        <div id="settings-cat-software" class="settings-tab-pane settings-cat-pane">
+        <div id="settings-apps-section" class="settings-apps-section" style="margin-top:0; padding-top:0; border-top:none;">
+          <div class="form-group">
+            <label class="form-label" data-i18n="settings.software">Software</label>
+            <div class="apps-catalog-add-row">
+              <div class="app-icon-preview-box" id="app-catalog-icon-preview" title="Icon preview">⚙</div>
+              <input id="app-catalog-title" class="form-input apps-title-input" type="text" data-i18n-placeholder="settings.software.title_ph" placeholder="Software title (e.g. Python, Docker...)" maxlength="60">
+              <label class="cmd-btn app-icon-upload-btn" data-i18n-title="settings.software.icon_title" title="Upload image / SVG from disk">
+                <span data-i18n="settings.software.icon_btn">Icon</span>
+                <input id="app-catalog-icon-file" type="file" accept="image/*,.svg" style="display: none;">
+              </label>
+            </div>
+            <div class="apps-catalog-add-row" style="margin-top: 6px;">
+              <input id="app-catalog-url-input" class="form-input apps-url-input" type="text" data-i18n-placeholder="settings.software.url_ph" placeholder="Download link (optional, e.g. https://python.org/downloads)...">
+              <button id="btn-add-catalog-app" class="cmd-btn primary" type="button" data-i18n="settings.add">Add</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="settings.software.list_label">Available software list</label>
+            <div id="apps-catalog-list" class="apps-catalog-list"></div>
+          </div>
+        </div>
+        </div><!-- end #settings-cat-software -->
+
+        <!-- Categorie 4: Hardware + Monedă -->
+        <div id="settings-cat-hardware" class="settings-tab-pane settings-cat-pane">
+        <div id="settings-hardware-section" class="settings-apps-section settings-hardware-section" style="margin-top:0; padding-top:0; border-top:none;">
+          <div class="theme-setting-row" style="margin-bottom: 10px;">
+            <span class="form-label" style="margin: 0;" data-i18n="settings.currency">Currency</span>
+            <div id="currency-toggle-group" class="theme-toggle-group currency-toggle-group" data-currency="EUR">
+              <div class="theme-slider-pill"></div>
+              <button type="button" class="theme-toggle-btn currency-toggle-btn active" data-currency-val="EUR">EUR (€)</button>
+              <button type="button" class="theme-toggle-btn currency-toggle-btn" data-currency-val="USD">USD ($)</button>
+              <button type="button" class="theme-toggle-btn currency-toggle-btn" data-currency-val="RON">RON</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="settings.hardware">Hardware</label>
+            <div class="apps-catalog-add-row">
+              <div class="app-icon-preview-box" id="hw-catalog-image-preview" title="Hardware image preview">🖥</div>
+              <input id="hw-catalog-title" class="form-input apps-title-input" type="text" data-i18n-placeholder="settings.hardware.title_ph" placeholder="Hardware title (e.g. Arduino Uno, RTX 4060...)" maxlength="80">
+              <input id="hw-catalog-price" class="form-input hw-price-input" type="text" placeholder="Price in EUR (e.g. 120)" maxlength="32">
+            </div>
+            <div class="apps-catalog-add-row" style="margin-top: 6px;">
+              <label class="cmd-btn app-icon-upload-btn" data-i18n-title="settings.hardware.img_title" title="Upload hardware image from disk">
+                <span data-i18n="settings.hardware.img_btn">Image</span>
+                <input id="hw-catalog-image-file" type="file" accept="image/*,.svg" style="display: none;">
+              </label>
+              <input id="hw-catalog-url-input" class="form-input apps-url-input" type="text" data-i18n-placeholder="settings.hardware.url_ph" placeholder="Purchase page link (https://...)...">
+              <button id="btn-add-catalog-hw" class="cmd-btn primary" type="button" data-i18n="settings.add">Add</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="settings.hardware.list_label">Available hardware list</label>
+            <div id="hw-catalog-list" class="apps-catalog-list"></div>
+          </div>
+        </div>
+        </div><!-- end #settings-cat-hardware -->
+
+        <!-- Categorie 5: Shortcuturi -->
+        <div id="settings-cat-shortcuts" class="settings-tab-pane settings-cat-pane">
+          <div class="form-group">
+            <p class="form-label" style="margin-bottom: 10px; opacity: 0.85;" data-i18n="settings.shortcuts.desc">Click a shortcut field and press the desired key combination to change it.</p>
+            <div id="settings-shortcuts-list" class="shortcuts-list"></div>
+          </div>
+        </div><!-- end #settings-cat-shortcuts -->
       </div>
       <div class="modal-footer">
-        <button id="settings-cancel-btn" class="cmd-btn">Anulează</button>
-        <button id="settings-save-btn" class="cmd-btn primary">Salvează</button>
+        <button id="settings-cancel-btn" class="cmd-btn" data-i18n="settings.cancel">Cancel</button>
+        <button id="settings-save-btn" class="cmd-btn primary" data-i18n="settings.save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Adăugare Manuală Materii / Cursuri / Laboratoare / Seminare / Teme / Proiecte -->
+  <div id="manual-add-modal" class="modal-overlay">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div class="panel-title" data-i18n="manual.title">Add Manually</div>
+        <button id="manual-add-close-btn" class="panel-close-btn" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-tabs">
+          <button type="button" class="settings-tab-btn manual-tab-btn active" data-manual-tab="disc" data-i18n="manual.tab.disc">Course</button>
+          <button type="button" class="settings-tab-btn manual-tab-btn" data-manual-tab="item" data-i18n="manual.tab.item">Lecture / Lab / Seminar / Homework / Project</button>
+          <button type="button" class="settings-tab-btn manual-tab-btn" data-manual-tab="topic" data-i18n="manual.tab.topic">Topic</button>
+          <button type="button" class="settings-tab-btn manual-tab-btn" data-manual-tab="periods" data-i18n="manual.tab.periods">Years & Semesters</button>
+        </div>
+
+        <form id="manual-disc-form" class="settings-tab-pane active">
+          <div class="form-group">
+            <label class="form-label" for="manual-disc-title" data-i18n="manual.disc.title">Course title</label>
+            <input id="manual-disc-title" class="form-input" type="text" data-i18n-placeholder="manual.disc.title_ph" placeholder="E.g.: Advanced Neural Networks" required>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <div class="form-group" style="flex: 1; min-width: 100px;">
+              <label class="form-label" for="manual-disc-initials" data-i18n="manual.disc.initials">Initials</label>
+              <input id="manual-disc-initials" class="form-input" type="text" data-i18n-placeholder="manual.disc.initials_ph" placeholder="Auto" maxlength="10">
+            </div>
+            <div class="form-group" style="flex: 1; min-width: 110px;">
+              <label class="form-label" for="manual-disc-program" data-i18n="manual.disc.program">Program</label>
+              <select id="manual-disc-program" class="form-input">
+                <option value="generala" data-i18n="manual.disc.middleschool">Middle School</option>
+                <option value="liceu" data-i18n="manual.disc.highschool">High School</option>
+                <option value="licenta" data-i18n="manual.disc.bachelor" selected>Bachelor</option>
+                <option value="master" data-i18n="manual.disc.master">Master</option>
+              </select>
+            </div>
+            <div class="form-group" style="flex: 0.7; min-width: 80px;">
+              <label class="form-label" for="manual-disc-year" data-i18n="manual.disc.year">Year</label>
+              <select id="manual-disc-year" class="form-input">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </div>
+            <div class="form-group" style="flex: 0.7; min-width: 80px;">
+              <label class="form-label" for="manual-disc-sem" data-i18n="manual.disc.sem">Semester</label>
+              <select id="manual-disc-sem" class="form-input">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </div>
+            <div class="form-group" style="flex: 0.5; min-width: 60px;">
+              <label class="form-label" for="manual-disc-color" data-i18n="manual.disc.color">Color</label>
+              <input id="manual-disc-color" class="form-input" type="color" value="#2563eb" style="height: 36px; padding: 3px;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="manual-disc-summary" data-i18n="manual.disc.summary">Description (optional, Markdown)</label>
+            <textarea id="manual-disc-summary" class="form-input" rows="3" data-i18n-placeholder="manual.disc.summary_ph" placeholder="Short course description..."></textarea>
+          </div>
+          <div class="modal-footer" style="padding: 10px 0 0 0;">
+            <button type="button" class="cmd-btn manual-add-cancel" data-i18n="settings.cancel">Cancel</button>
+            <button type="submit" class="cmd-btn primary" data-i18n="manual.disc.submit">Add Course</button>
+          </div>
+        </form>
+
+        <form id="manual-item-form" class="settings-tab-pane">
+          <div class="form-group">
+            <label class="form-label" for="manual-item-disc" data-i18n="manual.item.disc">Course</label>
+            <select id="manual-item-disc" class="form-input" required></select>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <div class="form-group" style="flex: 1;">
+              <label class="form-label" for="manual-item-kind" data-i18n="manual.item.kind">Activity type</label>
+              <select id="manual-item-kind" class="form-input">
+                <option value="curs" data-i18n="manual.item.kind.curs">Lecture</option>
+                <option value="laborator" data-i18n="manual.item.kind.laborator">Lab</option>
+                <option value="seminar" data-i18n="manual.item.kind.seminar">Seminar</option>
+                <option value="tema" data-i18n="manual.item.kind.tema">Homework</option>
+                <option value="proiect" data-i18n="manual.item.kind.proiect">Project</option>
+              </select>
+            </div>
+            <div class="form-group" style="flex: 2;">
+              <label class="form-label" for="manual-item-title" data-i18n="manual.item.title">Title</label>
+              <input id="manual-item-title" class="form-input" type="text" data-i18n-placeholder="manual.item.title_ph" placeholder="E.g.: Introduction to Transformers" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="manual-item-desc" data-i18n="manual.item.desc">Content / Details (optional, Markdown)</label>
+            <textarea id="manual-item-desc" class="form-input" rows="3" data-i18n-placeholder="manual.item.desc_ph" placeholder="Subpoints or description..."></textarea>
+          </div>
+          <div class="modal-footer" style="padding: 10px 0 0 0;">
+            <button type="button" class="cmd-btn manual-add-cancel" data-i18n="settings.cancel">Cancel</button>
+            <button type="submit" class="cmd-btn primary" data-i18n="manual.item.submit">Add Activity</button>
+          </div>
+        </form>
+
+        <form id="manual-topic-form" class="settings-tab-pane">
+          <div class="form-group">
+            <label class="form-label" for="manual-topic-disc" data-i18n="manual.topic.disc">Course</label>
+            <select id="manual-topic-disc" class="form-input" required></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="manual-topic-title" data-i18n="manual.topic.title">Topic title</label>
+            <input id="manual-topic-title" class="form-input" type="text" data-i18n-placeholder="manual.topic.title_ph" placeholder="E.g.: Heuristic Search Algorithms (A*)" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="manual-topic-summary" data-i18n="manual.topic.summary">Description (optional, Markdown)</label>
+            <textarea id="manual-topic-summary" class="form-input" rows="3" data-i18n-placeholder="manual.topic.summary_ph" placeholder="Summary or key points of the topic..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="manual-topic-source" data-i18n="manual.topic.source">Source reference (optional)</label>
+            <input id="manual-topic-source" class="form-input" type="text" data-i18n-placeholder="manual.topic.source_ph" placeholder="E.g.: Lecture 3 / Lab 2">
+          </div>
+          <div class="modal-footer" style="padding: 10px 0 0 0;">
+            <button type="button" class="cmd-btn manual-add-cancel" data-i18n="settings.cancel">Cancel</button>
+            <button type="submit" class="cmd-btn primary" data-i18n="manual.topic.submit">Add Topic</button>
+          </div>
+        </form>
+
+        <form id="manual-periods-form" class="settings-tab-pane">
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;">
+            <div class="form-group" style="flex: 1.4; min-width: 120px;">
+              <label class="form-label" for="period-prog-sel" data-i18n="manual.disc.program">Program</label>
+              <select id="period-prog-sel" class="form-input">
+                <option value="generala" data-i18n="manual.disc.middleschool">Middle School</option>
+                <option value="liceu" data-i18n="manual.disc.highschool">High School</option>
+                <option value="licenta" data-i18n="manual.disc.bachelor">Bachelor</option>
+                <option value="master" data-i18n="manual.disc.master">Master</option>
+              </select>
+            </div>
+            <div class="form-group" style="flex: 0.8; min-width: 80px;">
+              <label class="form-label" for="period-year-sel" data-i18n="manual.disc.year">Year</label>
+              <select id="period-year-sel" class="form-input"></select>
+            </div>
+            <div class="form-group" style="flex: 0.8; min-width: 80px;">
+              <label class="form-label" for="period-sem-sel" data-i18n="manual.disc.sem">Semester</label>
+              <select id="period-sem-sel" class="form-input">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <button type="submit" class="cmd-btn primary" data-i18n="manual.periods.add">Add Period</button>
+            </div>
+          </div>
+          <div class="form-group" style="margin-top: 8px;">
+            <label class="form-label" data-i18n="manual.periods.list">Added Years & Semesters</label>
+            <div id="manual-periods-list" class="apps-catalog-list"></div>
+          </div>
+          <div class="modal-footer" style="padding: 10px 0 0 0;">
+            <button type="button" class="cmd-btn manual-add-cancel" data-i18n="drawer.close">Close</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -429,12 +798,108 @@
     <div class="win-resize-corner corner-bottom-right" data-dir="bottom-right"></div>
   </div>
 
+  <!-- Modal Diagramă Gantt pentru Canvas -->
+  <div id="gantt-modal-overlay" class="modal-overlay">
+    <div class="modal-window gantt-modal-window">
+      <div class="modal-header">
+        <div class="gantt-header-title-wrap">
+          <div class="panel-title" data-i18n="gantt.title">Gantt Chart</div>
+          <span id="gantt-canvas-badge" class="gantt-canvas-badge"></span>
+        </div>
+        <div class="gantt-zoom-bar" data-i18n-title="gantt.zoom.bar_title" title="Horizontal time-axis zoom (or Scroll / Ctrl+Scroll on chart)">
+          <button id="gantt-zoom-out" type="button" class="gantt-zoom-btn" data-i18n-title="gantt.zoom.out" title="Horizontal Zoom Out">−</button>
+          <input id="gantt-zoom-slider" type="range" min="0" max="1000" step="1" value="632" class="gantt-zoom-slider">
+          <button id="gantt-zoom-in" type="button" class="gantt-zoom-btn" data-i18n-title="gantt.zoom.in" title="Horizontal Zoom In">+</button>
+          <span id="gantt-zoom-label" class="gantt-zoom-label">100%</span>
+          <button id="gantt-zoom-fit" type="button" class="gantt-zoom-fit-btn" data-i18n-title="gantt.zoom.fit_title" title="Fit entire period horizontally" data-i18n="gantt.zoom.fit">Fit</button>
+        </div>
+        <div id="gantt-summary-stats" class="gantt-summary-stats"></div>
+        <button id="gantt-close-btn" class="panel-close-btn" type="button" data-i18n-title="win.close" title="Close">✕</button>
+      </div>
+      <div class="gantt-modal-body">
+        <aside class="gantt-config-panel">
+          <div class="gantt-config-section">
+            <label class="form-label" data-i18n="gantt.weekdays">Working days of the week</label>
+            <div id="gantt-weekdays-row" class="gantt-weekdays-row">
+              <button type="button" class="gantt-weekday-btn active" data-dow="1" data-i18n="gantt.dow.1">Mon</button>
+              <button type="button" class="gantt-weekday-btn active" data-dow="2" data-i18n="gantt.dow.2">Tue</button>
+              <button type="button" class="gantt-weekday-btn active" data-dow="3" data-i18n="gantt.dow.3">Wed</button>
+              <button type="button" class="gantt-weekday-btn active" data-dow="4" data-i18n="gantt.dow.4">Thu</button>
+              <button type="button" class="gantt-weekday-btn active" data-dow="5" data-i18n="gantt.dow.5">Fri</button>
+              <button type="button" class="gantt-weekday-btn" data-dow="6" data-i18n="gantt.dow.6">Sat</button>
+              <button type="button" class="gantt-weekday-btn" data-dow="0" data-i18n="gantt.dow.0">Sun</button>
+            </div>
+          </div>
+
+          <div class="gantt-config-grid">
+            <div class="form-group">
+              <label class="form-label" for="gantt-hours-per-day" data-i18n="gantt.hours_per_day">Hours / day</label>
+              <input id="gantt-hours-per-day" class="form-input" type="number" min="0.5" max="24" step="0.5" value="4">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="gantt-start-hour" data-i18n="gantt.start_hour">Start hour</label>
+              <input id="gantt-start-hour" class="form-input" type="time" value="09:00">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="gantt-start-date" data-i18n="gantt.start_date">Start date</label>
+            <input id="gantt-start-date" class="form-input" type="date">
+          </div>
+
+          <div class="gantt-config-section">
+            <div class="gantt-cal-header-row">
+              <label class="form-label" style="margin:0;" data-i18n="gantt.holidays">Days off / holidays</label>
+              <button id="gantt-clear-holidays" type="button" class="gantt-link-btn" data-i18n-title="gantt.holidays.clear_title" title="Clear all days off" data-i18n="gantt.holidays.clear">Reset</button>
+            </div>
+            <div class="gantt-calendar-box">
+              <div class="gantt-cal-nav">
+                <button id="gantt-cal-prev" type="button" class="gantt-cal-nav-btn" data-i18n-title="gantt.cal.prev" title="Previous month">‹</button>
+                <span id="gantt-cal-month-label" class="gantt-cal-month-label"></span>
+                <button id="gantt-cal-next" type="button" class="gantt-cal-nav-btn" data-i18n-title="gantt.cal.next" title="Next month">›</button>
+              </div>
+              <div class="gantt-cal-dow-header">
+                <span data-i18n="gantt.dow.1">Mon</span><span data-i18n="gantt.dow.2">Tue</span><span data-i18n="gantt.dow.3">Wed</span><span data-i18n="gantt.dow.4">Thu</span><span data-i18n="gantt.dow.5">Fri</span><span data-i18n="gantt.dow.6">Sat</span><span data-i18n="gantt.dow.0">Sun</span>
+              </div>
+              <div id="gantt-cal-days" class="gantt-cal-days"></div>
+            </div>
+            <div id="gantt-holidays-chips" class="gantt-holidays-chips"></div>
+          </div>
+        </aside>
+
+        <section class="gantt-timeline-panel">
+          <div id="gantt-chart-container" class="gantt-chart-container"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Preview Imagine Hardware -->
+  <div id="hw-image-preview-overlay" class="modal-overlay">
+    <div class="modal-window hw-preview-modal-window">
+      <div class="modal-header">
+        <div class="hw-preview-header-info">
+          <div id="hw-preview-title" class="panel-title">Hardware</div>
+          <span id="hw-preview-price" class="hw-preview-price-badge"></span>
+        </div>
+        <button id="hw-preview-close-btn" class="panel-close-btn" type="button" data-i18n-title="win.close" title="Close">✕</button>
+      </div>
+      <div class="hw-preview-body">
+        <div id="hw-preview-media" class="hw-preview-media"></div>
+      </div>
+      <div id="hw-preview-footer" class="modal-footer" style="display: none;">
+        <button id="hw-preview-buy-btn" type="button" class="cmd-btn primary" data-i18n="hw.preview.buy">Open purchase page</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Scripturi Frontend -->
-  <script src="js/api.js"></script>
-  <script src="js/ws.js"></script>
-  <script src="js/harta.js"></script>
-  <script src="js/panou_agenti.js"></script>
-  <script src="js/setari.js"></script>
-  <script src="js/aplicatie.js"></script>
+  <script src="js/i18n.js?v=55"></script>
+  <script src="js/api.js?v=55"></script>
+  <script src="js/ws.js?v=55"></script>
+  <script src="js/harta.js?v=55"></script>
+  <script src="js/panou_agenti.js?v=55"></script>
+  <script src="js/setari.js?v=55"></script>
+  <script src="js/aplicatie.js?v=55"></script>
 </body>
 </html>

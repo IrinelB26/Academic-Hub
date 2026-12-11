@@ -93,7 +93,7 @@ def parse_metadata(raw: str, pdf_path: str) -> Tuple[str, str, str]:
     if m:
         titlu = m.group(1).strip()
     else:
-        m2 = re.search(r'FI[SP]A DISCIPLINEI\s*\n\s*([^\n\r]+)', raw, re.IGNORECASE)
+        m2 = re.search(r'FI[S\u015e\u0218P]A DISCIPLINEI\s*\n\s*([^\n\r]+)', raw, re.IGNORECASE)
         if m2 and not re.match(r'^\d{4}\s*-\s*\d{4}$', m2.group(1).strip()):
             titlu = m2.group(1).strip()
         else:
@@ -173,11 +173,14 @@ def parse_topics(section_text: str, prefix: str) -> List[Tuple[str, str]]:
             if not frag or len(frag) <= 2 or re.match(r'^(?:ore|h|lucrul)\b', frag, re.IGNORECASE):
                 continue
             if m.group('main'):
-                courses.append({'title': frag, 'subpoints': []})
+                courses.append({'title': frag, 'subpoints': [], 'auto_main': False, 'main_no': m.group('main')})
             elif m.group('sub'):
                 sub_no = m.group('sub')
-                if courses:
+                lead_no = sub_no.split('.')[0]
+                if courses and (not courses[-1].get('auto_main') or courses[-1].get('main_no') == lead_no):
                     courses[-1]['subpoints'].append(f"{sub_no}. {frag}")
+                else:
+                    courses.append({'title': f"{sub_no}. {frag}", 'subpoints': [], 'auto_main': True, 'main_no': lead_no})
 
         for idx, c in enumerate(courses, start=1):
             if c['subpoints']:
@@ -309,24 +312,24 @@ def extract_relevant_content(pdf_path: str) -> str:
 
     # Sectiunile simple: preconditii (4), conditii (5), competente (6)
     sec4 = clean_block(
-        extract_block(raw, r'4\.\s*Precondi[t\u0163]ii', [r'5\.\s*Condi[t\u0163]ii', r'6\.\s*Competen[t\u0163]e']),
-        r'^4\.\s*Precondi[t\u0163]ii\s*(?:\(acolo unde este cazul\))?'
+        extract_block(raw, r'4\.\s*Precondi[t\u0163\u021b]ii', [r'5\.\s*Condi[t\u0163\u021b]ii', r'6\.\s*Competen[t\u0163\u021b]e']),
+        r'^4\.\s*Precondi[t\u0163\u021b]ii\s*(?:\(acolo unde este cazul\))?'
     )
     sec5 = clean_block(
-        extract_block(raw, r'5\.\s*Condi[t\u0163]ii', [r'6\.\s*Competen[t\u0163]e', r'7\.\s*Obiectivele']),
-        r'^5\.\s*Condi[t\u0163]ii\s*(?:\(acolo unde este cazul\))?'
+        extract_block(raw, r'5\.\s*Condi[t\u0163\u021b]ii', [r'6\.\s*Competen[t\u0163\u021b]e', r'7\.\s*Obiectivele']),
+        r'^5\.\s*Condi[t\u0163\u021b]ii\s*(?:\(acolo unde este cazul\))?'
     )
     sec6 = clean_block(
-        extract_block(raw, r'6\.\s*Competen[t\u0163]e\s+specifice\s+acumulate', [r'7\.\s*Obiectivele', r'(?:8|7)\.\s*Con[t\u0163]inuturi']),
-        r'^6\.\s*Competen[t\u0163]e\s+specifice\s+acumulate'
+        extract_block(raw, r'6\.\s*Competen[t\u0163\u021b]e\s+specifice\s+acumulate', [r'7\.\s*Obiectivele', r'(?:8|7)\.\s*Con[t\u0163\u021b]inuturi']),
+        r'^6\.\s*Competen[t\u0163\u021b]e\s+specifice\s+acumulate'
     )
     sec7 = clean_block(
-        extract_block(raw, r'7\.\s*Obiectivele\s+disciplinei', [r'(?:8|7)\.\s*Con[t\u0163]inuturi', r'9\.\s*Coroborarea']),
+        extract_block(raw, r'7\.\s*Obiectivele\s+disciplinei', [r'(?:8|7)\.\s*Con[t\u0163\u021b]inuturi', r'9\.\s*Coroborarea']),
         r'^7\.\s*Obiectivele\s+disciplinei'
     )
 
     # Sectiunea de continuturi (8 sau 7 in functie de varianta formularului)
-    sec8 = extract_block(raw, r'(?:8|7)\.\s*Con[t\u0163]inuturi', [r'(?:9|8)\.\s*Coroborarea', r'10\.\s*Evaluare'])
+    sec8 = extract_block(raw, r'(?:8|7)\.\s*Con[t\u0163\u021b]inuturi', [r'(?:9|8)\.\s*Coroborarea', r'10\.\s*Evaluare'])
 
     # Identificam si parsam fiecare tip de activitate didactica
     curs_raw, lab_raw, sem_raw, proj_raw = extract_section8_subsections(sec8)
@@ -362,14 +365,27 @@ def extract_relevant_content(pdf_path: str) -> str:
 # ── Procesare in lot ──────────────────────────────────────────────────────────
 
 def process_all_syllabi(
-    source_dir: str = SOURCE_DIR,
-    output_dir: str = DEST_DIR,
+    source_dir: Optional[str] = None,
+    output_dir: Optional[str] = None,
     progress_callback: Optional[Callable[[int, int], None]] = None,
 ) -> int:
     """
     Parcurge recursiv source_dir, extrage fiecare PDF si salveaza rezultatul
     ca fisier .txt in output_dir, pastrand structura de subfoldere.
     """
+    if source_dir is None or output_dir is None:
+        try:
+            from .setari import get_fise_dir, get_text_dir, ensure_data_structure
+            ensure_data_structure()
+            if source_dir is None:
+                source_dir = str(get_fise_dir())
+            if output_dir is None:
+                output_dir = str(get_text_dir())
+        except Exception:
+            if source_dir is None:
+                source_dir = SOURCE_DIR
+            if output_dir is None:
+                output_dir = DEST_DIR
     if not os.path.exists(source_dir):
         raise FileNotFoundError(f"Folderul sursa '{source_dir}' nu exista!")
 
@@ -381,9 +397,11 @@ def process_all_syllabi(
         for f in files if f.lower().endswith(".pdf")
     )
 
+    expected_txts = set()
     for idx, pdf_path in enumerate(pdf_files, start=1):
         rel      = os.path.relpath(pdf_path, source_dir)
         dest_txt = os.path.join(output_dir, os.path.splitext(rel)[0] + ".txt")
+        expected_txts.add(os.path.normcase(os.path.abspath(dest_txt)))
         os.makedirs(os.path.dirname(dest_txt), exist_ok=True)
 
         with open(dest_txt, "w", encoding="utf-8") as fout:
@@ -391,6 +409,24 @@ def process_all_syllabi(
 
         if progress_callback:
             progress_callback(idx, len(pdf_files))
+
+    # Curatam fisierele .txt orfane ramase dupa mutarea sau stergerea unor PDF-uri
+    if pdf_files:
+        for root, _, files in os.walk(output_dir, topdown=False):
+            for f in files:
+                if f.lower().endswith(".txt"):
+                    full_txt = os.path.normcase(os.path.abspath(os.path.join(root, f)))
+                    if full_txt not in expected_txts:
+                        try:
+                            os.remove(os.path.join(root, f))
+                        except OSError:
+                            pass
+            if os.path.abspath(root) != os.path.abspath(output_dir):
+                try:
+                    if not os.listdir(root):
+                        os.rmdir(root)
+                except OSError:
+                    pass
 
     return len(pdf_files)
 
