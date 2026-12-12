@@ -64,5 +64,4 @@ After the initial setup, you can also launch the application without a console w
 - by running `.\.venv\Scripts\pythonw.exe main.pyw`, or
 - by double-clicking `Start_Arbore.vbs` (if the script is configured to use `.venv`).
 
-> **Data folder (`data/location.json`):** This file comes with an empty path by default. The course syllabi are located in the `C:\academic_HUB_DATA` folder, which the application uses automatically on startup.
-
+> **Data folder (`data/location.json`):** This file comes with an empty or wrong path by default. If the application does not start make sure to add a existing folder path on your computer.
