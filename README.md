@@ -24,7 +24,7 @@
 
 **Option B — with Git:**
 ```powershell
-git clone <REPOSITORY_URL>
+git clone https://github.com/IrinelB26/Academic-Hub
 cd arbore_tematici_academice
 ```
 
